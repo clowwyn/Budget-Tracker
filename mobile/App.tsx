@@ -2699,7 +2699,7 @@ export default function App() {
         accessibilityLabel="Add something"
         onPress={() => setShowActionMenu(true)}
       >
-        <Plus size={28} color={isDarkMode ? '#1c1b22' : '#fff'} />
+        <Plus size={28} color="#fff" />
       </TouchableOpacity>
       )}
 
@@ -3464,7 +3464,7 @@ export default function App() {
                 setShowAddWallet(true);
               }}
             >
-              <View style={styles.actionMenuIconContainer}>
+              <View style={[styles.actionMenuIconContainer, isDarkMode && styles.actionMenuIconContainerDark]}>
                 <Wallet size={24} color="#b80045" />
               </View>
               <View style={styles.actionMenuTextContainer}>
@@ -3480,7 +3480,7 @@ export default function App() {
                 setShowAddTransaction(true);
               }}
             >
-              <View style={styles.actionMenuIconContainer}>
+              <View style={[styles.actionMenuIconContainer, isDarkMode && styles.actionMenuIconContainerDark]}>
                 <Receipt size={24} color="#b80045" />
               </View>
               <View style={styles.actionMenuTextContainer}>
@@ -3496,7 +3496,7 @@ export default function App() {
                 setShowAddReminder(true);
               }}
             >
-              <View style={styles.actionMenuIconContainer}>
+              <View style={[styles.actionMenuIconContainer, isDarkMode && styles.actionMenuIconContainerDark]}>
                 <Bell size={24} color="#b80045" />
               </View>
               <View style={styles.actionMenuTextContainer}>
@@ -3509,7 +3509,7 @@ export default function App() {
               style={[styles.actionMenuItem, styles.actionMenuItemLast, isDarkMode && styles.actionMenuItemDark]}
               onPress={() => setShowActionMenu(false)}
             >
-              <View style={styles.actionMenuIconContainer}>
+              <View style={[styles.actionMenuIconContainer, isDarkMode && styles.actionMenuIconContainerDark]}>
                 <X size={24} color={isDarkMode ? '#9a8a8d' : '#5b4043'} />
               </View>
               <View style={styles.actionMenuTextContainer}>
@@ -5311,7 +5311,7 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   fabDark: {
-    backgroundColor: '#ff6b9d',
+    backgroundColor: '#b80045',
     shadowColor: '#000000',
     shadowOpacity: 0.5,
   },
@@ -5552,10 +5552,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#1c1b22',
   },
   actionMenuItemDark: {
-    borderBottomColor: '#5b4043',
+    backgroundColor: '#2a2831',
+    borderColor: '#5b4043',
   },
   actionMenuItemTextDark: {
     color: '#e3bdc1',
+  },
+  actionMenuIconContainerDark: {
+    backgroundColor: '#3d3842',
   },
   saveTransactionButtonDark: {
     backgroundColor: '#b80045',
