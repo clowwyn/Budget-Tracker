@@ -29,15 +29,9 @@
         "backgroundColor": "#fcf8ff"
       },
       "package": "com.bloom.budget",
-      "versionCode": 5
+      "versionCode": 7
     },
     "plugins": [],
-    "notification": {
-      "icon": "./assets/splash.png",
-      "color": "#FF6B8B",
-      "androidMode": "default",
-      "androidCollapsedTitle": "Bloom Budget"
-    },
     "extra": {
       "eas": {
         "projectId": "e7d314fd-f950-4032-ad33-dd6dc2e873a2"

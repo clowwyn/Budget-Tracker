@@ -1,12 +1,12 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState, useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, Pressable, ScrollView, TextInput, Alert, Modal, Image, Animated, KeyboardAvoidingView, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Font from 'expo-font';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SplashScreen from 'expo-splash-screen';
-import * as Notifications from 'expo-notifications';
 import { Calendar } from 'react-native-calendars';
 import {
   PlusJakartaSans_400Regular,
@@ -54,18 +54,8 @@ import {
   Fingerprint,
   Download,
   RotateCcw,
+  Delete as DeleteIcon,
 } from 'lucide-react-native';
-
-// Configure notification handler
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
-});
 
 interface Account {
   id: number;
@@ -100,8 +90,6 @@ interface Reminder {
   isPaid: boolean;
   paidDate?: string;
   icon: string;
-  notificationId?: string; // 2-day advance notification
-  dueDateNotificationId?: string; // Due date notification
   snoozedUntil?: string; // Date when snooze expires (YYYY-MM-DD)
 }
 
@@ -119,6 +107,110 @@ const categoryIcons: Record<string, any> = {
   Health: Heart,
   Other: MoreHorizontal,
 };
+
+const PIN_LENGTH = 4;
+
+function addMonthsToDateString(dateString: string, months: number): string {
+  const [yearPart, monthPart, dayPart] = dateString.split('-').map(Number);
+  const base = new Date(yearPart, monthPart - 1, dayPart);
+  const targetMonthIndex = base.getMonth() + months;
+  const targetYear = base.getFullYear() + Math.floor(targetMonthIndex / 12);
+  const targetMonth = ((targetMonthIndex % 12) + 12) % 12;
+  const lastDayOfTarget = new Date(targetYear, targetMonth + 1, 0).getDate();
+  const day = Math.min(dayPart, lastDayOfTarget);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${targetYear}-${pad(targetMonth + 1)}-${pad(day)}`;
+}
+
+function PinPad({
+  value,
+  onChange,
+  isDarkMode,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  isDarkMode: boolean;
+}) {
+  const pressDigit = (digit: string) => {
+    if (value.length >= PIN_LENGTH) return;
+    onChange(value + digit);
+  };
+
+  const pressBackspace = () => {
+    if (value.length === 0) return;
+    onChange(value.slice(0, -1));
+  };
+
+  const renderKey = (
+    content: ReactNode,
+    onPress: () => void,
+    options?: { disabled?: boolean; accessibilityLabel?: string }
+  ) => (
+    <TouchableOpacity
+      activeOpacity={0.7}
+      onPress={onPress}
+      disabled={options?.disabled}
+      accessibilityRole="button"
+      accessibilityLabel={options?.accessibilityLabel}
+      accessibilityState={{ disabled: !!options?.disabled }}
+      style={[
+        styles.pinKey,
+        isDarkMode && styles.pinKeyDark,
+        options?.disabled && styles.pinKeyDisabled,
+      ]}
+    >
+      {content}
+    </TouchableOpacity>
+  );
+
+  // Standard phone keypad layout: 1-9, then 0 in middle bottom
+  const rows = [
+    ['1', '2', '3'],
+    ['4', '5', '6'],
+    ['7', '8', '9'],
+    [null, '0', null]
+  ];
+
+  return (
+    <View style={styles.pinPadWrap}>
+      <View style={styles.pinDotsRow}>
+        {Array.from({ length: PIN_LENGTH }).map((_, index) => {
+          const filled = index < value.length;
+          return (
+            <View
+              key={index}
+              style={[
+                styles.pinDot,
+                isDarkMode && styles.pinDotDark,
+                filled && (isDarkMode ? styles.pinDotFilledDark : styles.pinDotFilled),
+              ]}
+            />
+          );
+        })}
+      </View>
+
+      <View style={styles.pinGrid}>
+        {rows.map((row, rowIndex) => (
+          <View key={rowIndex} style={{ flexDirection: 'row', width: '100%' }}>
+            {row.map((key, keyIndex) => (
+              <View key={`${rowIndex}-${keyIndex}`} style={styles.pinKeyCell}>
+                {key === null ? (
+                  renderKey(null, () => {}, { disabled: true, accessibilityLabel: 'Blank' })
+                ) : (
+                  renderKey(
+                    <Text style={[styles.pinKeyText, isDarkMode && styles.pinKeyTextDark]}>{key}</Text>,
+                    () => pressDigit(key),
+                    { accessibilityLabel: `Digit ${key}` }
+                  )
+                )}
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
 
 export default function App() {
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -141,6 +233,7 @@ export default function App() {
   const [setupPinConfirm, setSetupPinConfirm] = useState('');
   const [showPinEntry, setShowPinEntry] = useState(false); // PIN entry screen
   const [enteredPin, setEnteredPin] = useState('');
+  const [pinShakeAnim] = useState(new Animated.Value(0));
   const [showBiometricSetup, setShowBiometricSetup] = useState(false);
   const [userName, setUserName] = useState('Hey, You');
   const [fontsLoaded, setFontsLoaded] = useState(false);
@@ -187,8 +280,6 @@ export default function App() {
   
   // Settings states
   const [biometricEnabled, setBiometricEnabled] = useState(false);
-  const [billNotificationsEnabled, setBillNotificationsEnabled] = useState(true);
-  const [dailyReminderEnabled, setDailyReminderEnabled] = useState(true);
   const [primaryCurrency, setPrimaryCurrency] = useState<'PHP' | 'USD' | 'JPY'>('PHP');
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
 
@@ -216,92 +307,12 @@ export default function App() {
     initializeApp();
   }, []);
 
-  // Request notification permissions
-  const requestNotificationPermissions = async () => {
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    let finalStatus = existingStatus;
-    
-    if (existingStatus !== 'granted') {
-      const { status } = await Notifications.requestPermissionsAsync();
-      finalStatus = status;
+  // Auto-verify PIN when 4 digits entered
+  useEffect(() => {
+    if (enteredPin.length === 4) {
+      handlePinEntry(enteredPin);
     }
-    
-    return finalStatus === 'granted';
-  };
-
-  // Schedule notification for a reminder (both advance and due date)
-  const scheduleReminderNotification = async (reminder: Reminder) => {
-    if (!billNotificationsEnabled) return { advanceNotif: null, dueDateNotif: null };
-
-    const hasPermission = await requestNotificationPermissions();
-    if (!hasPermission) {
-      Alert.alert('Permissions Required', 'Please enable notifications in settings to receive bill reminders.');
-      return { advanceNotif: null, dueDateNotif: null };
-    }
-
-    const dueDate = new Date(reminder.dueDate);
-    const now = new Date();
-    
-    // 1. Schedule advance notification (2 days before at 9:00 AM)
-    const advanceDate = new Date(dueDate);
-    advanceDate.setDate(advanceDate.getDate() - 2);
-    advanceDate.setHours(9, 0, 0, 0);
-    
-    let advanceNotifId: string | null = null;
-    if (advanceDate > now) {
-      try {
-        advanceNotifId = await Notifications.scheduleNotificationAsync({
-          content: {
-            title: '💸 Bill Due Soon',
-            body: `${reminder.name} - ₱${reminder.amount.toFixed(2)} due in 2 days`,
-            data: { reminderId: reminder.id, type: 'advance' },
-            sound: true,
-          },
-          trigger: {
-            type: Notifications.SchedulableTriggerInputTypes.DATE,
-            date: advanceDate,
-          },
-        });
-      } catch (error) {
-        console.error('Failed to schedule advance notification:', error);
-      }
-    }
-
-    // 2. Schedule due date notification (on due date at 9:00 AM)
-    const dueDateNotif = new Date(dueDate);
-    dueDateNotif.setHours(9, 0, 0, 0);
-    
-    let dueDateNotifId: string | null = null;
-    if (dueDateNotif > now) {
-      try {
-        dueDateNotifId = await Notifications.scheduleNotificationAsync({
-          content: {
-            title: '� Bill Due Today',
-            body: `${reminder.name} - ₱${reminder.amount.toFixed(2)} is due today!`,
-            data: { reminderId: reminder.id, type: 'dueDate' },
-            sound: true,
-          },
-          trigger: {
-            type: Notifications.SchedulableTriggerInputTypes.DATE,
-            date: dueDateNotif,
-          },
-        });
-      } catch (error) {
-        console.error('Failed to schedule due date notification:', error);
-      }
-    }
-
-    return { advanceNotif: advanceNotifId, dueDateNotif: dueDateNotifId };
-  };
-
-  // Cancel a scheduled notification
-  const cancelReminderNotification = async (notificationId: string) => {
-    try {
-      await Notifications.cancelScheduledNotificationAsync(notificationId);
-    } catch (error) {
-      console.error('Failed to cancel notification:', error);
-    }
-  };
+  }, [enteredPin]);
 
   const initializeApp = async () => {
     try {
@@ -410,20 +421,27 @@ export default function App() {
     }
   };
 
-  const handlePinEntry = async () => {
-    if (enteredPin.length !== 4) {
-      Alert.alert('Error', 'Please enter your 4-digit PIN');
-      return;
-    }
+  const handlePinEntry = async (pin: string) => {
+    if (pin.length !== 4) return;
     
     const savedPin = await AsyncStorage.getItem('@bloom_pin');
-    if (enteredPin === savedPin) {
+    if (pin === savedPin) {
+      // Correct PIN - login
       setIsAuthenticated(true);
       setShowPinEntry(false);
       setEnteredPin('');
     } else {
-      Alert.alert('Wrong PIN', 'The PIN you entered is incorrect');
-      setEnteredPin('');
+      // Wrong PIN - shake and clear
+      Animated.sequence([
+        Animated.timing(pinShakeAnim, { toValue: 10, duration: 50, useNativeDriver: true }),
+        Animated.timing(pinShakeAnim, { toValue: -10, duration: 50, useNativeDriver: true }),
+        Animated.timing(pinShakeAnim, { toValue: 10, duration: 50, useNativeDriver: true }),
+        Animated.timing(pinShakeAnim, { toValue: -10, duration: 50, useNativeDriver: true }),
+        Animated.timing(pinShakeAnim, { toValue: 0, duration: 50, useNativeDriver: true }),
+      ]).start();
+      
+      // Clear PIN after shake
+      setTimeout(() => setEnteredPin(''), 300);
     }
   };
 
@@ -499,13 +517,9 @@ export default function App() {
   const loadSettings = async () => {
     try {
       const biometric = await AsyncStorage.getItem('biometricEnabled');
-      const billNotif = await AsyncStorage.getItem('billNotifications');
-      const dailyRemind = await AsyncStorage.getItem('dailyReminder');
       const currency = await AsyncStorage.getItem('primaryCurrency');
       
       if (biometric) setBiometricEnabled(biometric === 'true');
-      if (billNotif) setBillNotificationsEnabled(billNotif === 'true');
-      if (dailyRemind) setDailyReminderEnabled(dailyRemind === 'true');
       if (currency) setPrimaryCurrency(currency as 'PHP' | 'USD' | 'JPY');
     } catch (error) {
       console.error('Error loading settings:', error);
@@ -777,11 +791,6 @@ export default function App() {
       icon: newReminderIcon,
     };
 
-    // Schedule notification if enabled
-    const { advanceNotif, dueDateNotif } = await scheduleReminderNotification(newReminder);
-    if (advanceNotif) newReminder.notificationId = advanceNotif;
-    if (dueDateNotif) newReminder.dueDateNotificationId = dueDateNotif;
-
     saveReminders([newReminder, ...reminders]);
     setShowAddReminder(false);
     setNewReminderName('');
@@ -796,21 +805,70 @@ export default function App() {
 
   const markReminderAsPaid = async (id: number) => {
     const reminder = reminders.find(r => r.id === id);
-    if (reminder) {
-      // Cancel both notifications
-      if (reminder.notificationId) {
-        await cancelReminderNotification(reminder.notificationId);
-      }
-      if (reminder.dueDateNotificationId) {
-        await cancelReminderNotification(reminder.dueDateNotificationId);
-      }
+    if (!reminder || reminder.isPaid) return;
+
+    const now = Date.now();
+    const paidOn = new Date().toISOString();
+    const linkedAccount = accounts.find(a => a.id === reminder.accountId);
+    const newBalance = linkedAccount ? linkedAccount.balance - reminder.amount : 0;
+    const wentNegative = !!linkedAccount && newBalance < 0;
+
+    if (linkedAccount) {
+      saveAccounts(
+        accounts.map(acc =>
+          acc.id === reminder.accountId ? { ...acc, balance: newBalance } : acc
+        )
+      );
+      saveTransactions([
+        {
+          id: now,
+          amount: reminder.amount,
+          type: 'expense',
+          category: 'Bills',
+          accountId: reminder.accountId,
+          merchant: reminder.name,
+          date: paidOn,
+        },
+        ...transactions,
+      ]);
     }
-    
+
     const updatedReminders = reminders.map(r =>
-      r.id === id ? { ...r, isPaid: true, paidDate: new Date().toISOString() } : r
+      r.id === id
+        ? { ...r, isPaid: true, paidDate: paidOn, snoozedUntil: undefined }
+        : r
     );
-    saveReminders(updatedReminders);
-    Alert.alert('Success', 'Marked as paid!');
+
+    let nextDueDate: string | null = null;
+
+    if (reminder.autoRenew) {
+      nextDueDate = addMonthsToDateString(reminder.dueDate, 1);
+      const renewedReminder: Reminder = {
+        ...reminder,
+        id: now + 1,
+        dueDate: nextDueDate,
+        isPaid: false,
+        paidDate: undefined,
+        snoozedUntil: undefined,
+      };
+
+      saveReminders([renewedReminder, ...updatedReminders]);
+    } else {
+      saveReminders(updatedReminders);
+    }
+
+    const symbol = getCurrencySymbol(linkedAccount?.currency);
+    const balanceNote = wentNegative
+      ? ` That is more than it had, so ${linkedAccount?.name} is now ${symbol}${formatAmount(newBalance)}. You may need to move money in.`
+      : '';
+    const renewNote = nextDueDate
+      ? `\n\nThe next one is already set up for ${nextDueDate}.`
+      : '';
+
+    Alert.alert(
+      'Marked as paid',
+      `${symbol}${formatAmount(reminder.amount)} was taken out of ${linkedAccount?.name || 'the linked wallet'} and added to your transactions.${balanceNote}${renewNote}`
+    );
   };
 
   const snoozeReminder = async (id: number) => {
@@ -822,47 +880,26 @@ export default function App() {
     snoozeDate.setDate(snoozeDate.getDate() + 3);
     const snoozeDateString = snoozeDate.toISOString().split('T')[0];
 
-    // Cancel existing notification if it exists
-    if (reminder.notificationId) {
-      await cancelReminderNotification(reminder.notificationId);
-    }
-
-    // Schedule new notification for snoozed date
-    let newNotificationId: string | null = null;
-    if (billNotificationsEnabled) {
-      const notificationDate = new Date(snoozeDate);
-      notificationDate.setHours(9, 0, 0, 0); // 9:00 AM on snooze date
-
-      try {
-        newNotificationId = await Notifications.scheduleNotificationAsync({
-          content: {
-            title: '🔔 Snoozed Reminder',
-            body: `${reminder.name} - ₱${reminder.amount.toFixed(2)}`,
-            data: { reminderId: reminder.id },
-            sound: true,
-          },
-          trigger: {
-            type: Notifications.SchedulableTriggerInputTypes.DATE,
-            date: notificationDate,
-          },
-        });
-      } catch (error) {
-        console.error('Failed to schedule snooze notification:', error);
-      }
-    }
-
     // Update reminder with snooze info
     const updatedReminders = reminders.map(r =>
       r.id === id
         ? {
             ...r,
             snoozedUntil: snoozeDateString,
-            notificationId: newNotificationId || undefined,
           }
         : r
     );
     saveReminders(updatedReminders);
     Alert.alert('Snoozed', `Reminder snoozed for 3 days (until ${snoozeDateString})`);
+  };
+
+  const wakeSnoozedReminder = async (id: number) => {
+    const reminder = reminders.find(r => r.id === id);
+    if (!reminder) return;
+
+    saveReminders(
+      reminders.map(r => (r.id === id ? { ...r, snoozedUntil: undefined } : r))
+    );
   };
 
   const dismissReminder = async (id: number) => {
@@ -875,16 +912,6 @@ export default function App() {
           text: 'Dismiss',
           style: 'destructive',
           onPress: async () => {
-            const reminder = reminders.find(r => r.id === id);
-            if (reminder) {
-              // Cancel both notifications
-              if (reminder.notificationId) {
-                await cancelReminderNotification(reminder.notificationId);
-              }
-              if (reminder.dueDateNotificationId) {
-                await cancelReminderNotification(reminder.dueDateNotificationId);
-              }
-            }
             const newReminders = reminders.filter(r => r.id !== id);
             saveReminders(newReminders);
             Alert.alert('Dismissed', 'Reminder has been removed');
@@ -904,16 +931,6 @@ export default function App() {
           text: 'Delete',
           style: 'destructive',
           onPress: async () => {
-            const reminder = reminders.find(r => r.id === id);
-            if (reminder) {
-              // Cancel both notifications
-              if (reminder.notificationId) {
-                await cancelReminderNotification(reminder.notificationId);
-              }
-              if (reminder.dueDateNotificationId) {
-                await cancelReminderNotification(reminder.dueDateNotificationId);
-              }
-            }
             const newReminders = reminders.filter(r => r.id !== id);
             saveReminders(newReminders);
           },
@@ -923,6 +940,17 @@ export default function App() {
   };
 
   const totalBalance = accounts.reduce((sum, acc) => sum + acc.balance, 0);
+
+  const remindersNeedingAttention = reminders.filter(r => {
+    if (r.isPaid) return false;
+    if (r.snoozedUntil && r.snoozedUntil > new Date().toISOString().split('T')[0]) return false;
+    const dueDate = new Date(r.dueDate);
+    dueDate.setHours(0, 0, 0, 0);
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const diffDays = Math.ceil((dueDate.getTime() - startOfToday.getTime()) / 86400000);
+    return diffDays <= 3;
+  });
 
   // Biometric authentication functions
   const checkBiometricSupport = async () => {
@@ -1648,14 +1676,8 @@ export default function App() {
     
     // Filter reminders based on current filter
     const today = new Date().toISOString().split('T')[0];
-    let filteredReminders = reminders.filter(r => {
-      // Hide snoozed reminders until snooze date passes
-      if (r.snoozedUntil && r.snoozedUntil > today) {
-        return false;
-      }
-      return true;
-    });
-    
+    let filteredReminders = reminders;
+
     if (reminderFilter === 'upcoming') {
       filteredReminders = filteredReminders.filter(r => !r.isPaid);
     } else if (reminderFilter === 'subscription') {
@@ -1664,8 +1686,16 @@ export default function App() {
       filteredReminders = filteredReminders.filter(r => r.category === 'utility' || r.category === 'rent');
     }
 
+    // Snoozed reminders stay out of the lists until the snooze date passes
+    const isStillSnoozed = (r: Reminder) => !!r.snoozedUntil && r.snoozedUntil > today;
+
     // Separate paid and unpaid, sort by date
-    const unpaidReminders = filteredReminders.filter(r => !r.isPaid).sort((a, b) => {
+    const unpaidReminders = filteredReminders.filter(r => !r.isPaid && !isStillSnoozed(r)).sort((a, b) => {
+      const dateA = new Date(a.dueDate).getTime();
+      const dateB = new Date(b.dueDate).getTime();
+      return dateA - dateB;
+    });
+    const snoozedReminders = filteredReminders.filter(r => !r.isPaid && isStillSnoozed(r)).sort((a, b) => {
       const dateA = new Date(a.dueDate).getTime();
       const dateB = new Date(b.dueDate).getTime();
       return dateA - dateB;
@@ -1882,6 +1912,49 @@ export default function App() {
                     </TouchableOpacity>
                   </View>
                 </View>
+              );
+            })}
+          </View>
+        )}
+
+        {/* Snoozed Reminders */}
+        {snoozedReminders.length > 0 && (
+          <View style={styles.reminderSection}>
+            <Text style={[styles.reminderSectionTitle, isDarkMode && styles.textDark, { marginBottom: 8, marginTop: 8 }]}>
+              Snoozed ({snoozedReminders.length})
+            </Text>
+            <Text style={[styles.reminderListDate, isDarkMode && styles.textMutedDark, { marginBottom: 16 }]}>
+              These are hidden from your lists until you bring them back.
+            </Text>
+            {snoozedReminders.map(reminder => {
+              const account = accounts.find(a => a.id === reminder.accountId);
+              const dueDate = new Date(reminder.dueDate);
+              const dueDateFormatted = dueDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+              const backOnFormatted = new Date(reminder.snoozedUntil as string).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+              return (
+                <TouchableOpacity activeOpacity={1} key={reminder.id} style={[styles.reminderListItem, isDarkMode && styles.reminderListItemDark]}
+                  onPress={() => wakeSnoozedReminder(reminder.id)}
+                  onLongPress={() => deleteReminder(reminder.id)}
+                >
+                  <View style={styles.reminderListLeft}>
+                    <View style={[styles.reminderListIcon, { backgroundColor: '#ffd9dd' }]}>
+                      <Bell size={20} color="#b80045" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.reminderListName, isDarkMode && styles.textDark]}>{reminder.name}</Text>
+                      <Text style={[styles.reminderListDate, isDarkMode && styles.textMutedDark]}>
+                        Due {dueDateFormatted} • {account?.name}
+                      </Text>
+                      <Text style={[styles.reminderListDate, isDarkMode && styles.textMutedDark]}>
+                        Back on {backOnFormatted} — tap to bring it back
+                      </Text>
+                    </View>
+                    <Text style={[styles.reminderListAmount, isDarkMode && styles.textDark]}>
+                      ₱{formatAmount(reminder.amount)}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
               );
             })}
           </View>
@@ -2117,80 +2190,6 @@ export default function App() {
         </View>
       </View>
 
-      {/* Reminders & Alerts */}
-      <View style={styles.settingsSection}>
-        <View style={styles.settingsSectionHeader}>
-          <Bell size={16} color="#b80045" />
-          <Text style={[styles.settingsSectionTitle, isDarkMode && styles.settingsSectionTitleDark]}>REMINDERS & ALERTS</Text>
-        </View>
-        
-        <View style={[styles.settingsCard, isDarkMode && styles.settingsCardDark]}>
-          <TouchableOpacity activeOpacity={0.7}
-            style={styles.settingsRow}
-            onPress={async () => {
-              const newValue = !billNotificationsEnabled;
-              setBillNotificationsEnabled(newValue);
-              await AsyncStorage.setItem('billNotifications', newValue.toString());
-              
-              if (newValue) {
-                // Re-enable notifications: schedule for all unpaid reminders
-                const hasPermission = await requestNotificationPermissions();
-                if (hasPermission) {
-                  const updatedReminders = await Promise.all(
-                    reminders.map(async (reminder) => {
-                      if (!reminder.isPaid && !reminder.snoozedUntil) {
-                        const { advanceNotif, dueDateNotif } = await scheduleReminderNotification(reminder);
-                        return {
-                          ...reminder,
-                          notificationId: advanceNotif || undefined,
-                          dueDateNotificationId: dueDateNotif || undefined,
-                        };
-                      }
-                      return reminder;
-                    })
-                  );
-                  saveReminders(updatedReminders);
-                  Alert.alert('Enabled', 'Bill notifications have been enabled');
-                }
-              } else {
-                // Disable notifications: cancel all scheduled notifications
-                await Promise.all(
-                  reminders.flatMap(r => [
-                    r.notificationId ? cancelReminderNotification(r.notificationId) : null,
-                    r.dueDateNotificationId ? cancelReminderNotification(r.dueDateNotificationId) : null,
-                  ].filter(Boolean))
-                );
-                Alert.alert('Disabled', 'Bill notifications have been disabled');
-              }
-            }}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.settingsRowTitle, isDarkMode && styles.textDark]}>Bill Due Notifications</Text>
-              <Text style={[styles.settingsRowSubtitle, isDarkMode && styles.textMutedDark]}>2 days prior at 9:00 AM</Text>
-            </View>
-            <View style={[styles.toggle, !billNotificationsEnabled && { backgroundColor: '#e3bdc1' }]}>
-              <View style={[styles.toggleActive]} />
-            </View>
-          </TouchableOpacity>
-          
-          <TouchableOpacity activeOpacity={0.7}
-            style={[styles.settingsRow, styles.settingsRowBorder, isDarkMode && styles.settingsRowBorderDark]}
-            onPress={() => {
-              setDailyReminderEnabled(!dailyReminderEnabled);
-              AsyncStorage.setItem('dailyReminder', (!dailyReminderEnabled).toString());
-            }}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.settingsRowTitle, isDarkMode && styles.textDark]}>Daily Log Reminder</Text>
-              <Text style={[styles.settingsRowSubtitle, isDarkMode && styles.textMutedDark]}>Every evening at 8:30 PM</Text>
-            </View>
-            <View style={[styles.toggle, !dailyReminderEnabled && { backgroundColor: '#e3bdc1' }]}>
-              <View style={[styles.toggleActive]} />
-            </View>
-          </TouchableOpacity>
-        </View>
-      </View>
-
       {/* Security & Data */}
       <View style={styles.settingsSection}>
         <View style={styles.settingsSectionHeader}>
@@ -2397,49 +2396,41 @@ export default function App() {
           >
             <ScrollView 
               style={[styles.content, isDarkMode && styles.contentDark]} 
-              contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }}
+              contentContainerStyle={styles.pinScreenContent}
               keyboardShouldPersistTaps="handled"
             >
-              <View style={styles.ambientGlow1} />
-              <View style={styles.ambientGlow2} />
-              
-              <View style={styles.loginBrandSection}>
-                <Lock size={64} color="#FF6B8B" />
-                <Text style={[styles.loginTitle, isDarkMode && styles.textDark, { marginTop: 24 }]}>Create Your PIN</Text>
-                <Text style={[styles.loginSubtitle, isDarkMode && styles.textMutedDark, { marginTop: 8 }]}>
-                  Secure your account with a 4-digit PIN
+              <View style={{ alignItems: 'center' }}>
+                <Lock size={52} color={isDarkMode ? '#ff6b9d' : '#FF6B8B'} />
+                <Text style={[styles.loginTitle, isDarkMode && styles.textDark, { marginTop: 20 }]}>Create your PIN</Text>
+                <Text style={[styles.loginSubtitle, isDarkMode && styles.textMutedDark, { marginTop: 6 }]}>
+                  4 digits to keep your money safe
                 </Text>
               </View>
 
-              <View style={[styles.loginFormCard, isDarkMode && styles.loginFormCardDark, { marginTop: 40 }]}>
-                <Text style={[styles.inputLabel, isDarkMode && styles.inputLabelDark]}>ENTER PIN</Text>
-                <TextInput
-                  style={[styles.loginInput, isDarkMode && styles.loginInputDark, { fontSize: 24, textAlign: 'center', letterSpacing: 12 }]}
-                  value={setupPin}
-                  onChangeText={(text) => setSetupPin(text.replace(/[^0-9]/g, '').slice(0, 4))}
-                  placeholder="••••"
-                  placeholderTextColor={isDarkMode ? "#7a6f73" : "#8f6f73"}
-                  keyboardType="number-pad"
-                  maxLength={4}
-                  secureTextEntry
-                  autoFocus
-                  returnKeyType="next"
-                />
-
-                {setupPin.length === 4 && (
+              <View style={{ marginTop: 44 }}>
+                {setupPin.length < PIN_LENGTH ? (
                   <>
-                    <Text style={[styles.inputLabel, isDarkMode && styles.inputLabelDark, { marginTop: 24 }]}>CONFIRM PIN</Text>
-                    <TextInput
-                      style={[styles.loginInput, isDarkMode && styles.loginInputDark, { fontSize: 24, textAlign: 'center', letterSpacing: 12 }]}
+                    <Text style={[styles.pinScreenLabel, isDarkMode && styles.textDark]}>Enter a PIN</Text>
+                    <PinPad
+                      value={setupPin}
+                      onChange={setSetupPin}
+                      isDarkMode={isDarkMode}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <Text style={[styles.pinScreenLabel, isDarkMode && styles.textDark]}>Enter it again</Text>
+                    <PinPad
                       value={setupPinConfirm}
-                      onChangeText={(text) => setSetupPinConfirm(text.replace(/[^0-9]/g, '').slice(0, 4))}
-                      placeholder="••••"
-                      placeholderTextColor={isDarkMode ? "#7a6f73" : "#8f6f73"}
-                      keyboardType="number-pad"
-                      maxLength={4}
-                      secureTextEntry
-                      returnKeyType="done"
-                      onSubmitEditing={handleSetupComplete}
+                      isDarkMode={isDarkMode}
+                      onChange={(next) => {
+                        if (next.length === 0) {
+                          setSetupPin('');
+                          setSetupPinConfirm('');
+                          return;
+                        }
+                        setSetupPinConfirm(next);
+                      }}
                     />
                   </>
                 )}
@@ -2447,7 +2438,7 @@ export default function App() {
                 <TouchableOpacity 
                   activeOpacity={0.8} 
                   onPress={handleSetupComplete} 
-                  style={{ marginTop: 24 }}
+                  style={{ marginTop: 32 }}
                   disabled={setupPin.length !== 4 || setupPinConfirm.length !== 4}
                 >
                   <LinearGradient
@@ -2524,54 +2515,28 @@ export default function App() {
       >
         <ScrollView 
           style={[styles.content, isDarkMode && styles.contentDark]} 
-          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }}
+          contentContainerStyle={[styles.pinScreenContent, { paddingTop: 100 }]}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.ambientGlow1} />
-          <View style={styles.ambientGlow2} />
-          
           <View style={{ alignItems: 'center' }}>
             <Image 
               source={require('./assets/splash.png')} 
-              style={[styles.loginLogo, { width: 100, height: 100 }]}
+              style={[styles.loginLogo, { width: 84, height: 84 }]}
               resizeMode="contain"
             />
-            <Text style={[styles.loginTitle, isDarkMode && styles.textDark, { marginTop: 32 }]}>Welcome back</Text>
-            <Text style={[styles.loginSubtitle, isDarkMode && styles.textMutedDark, { marginTop: 8 }]}>
+            <Text style={[styles.loginTitle, isDarkMode && styles.textDark, { marginTop: 24 }]}>Bloom Budget</Text>
+            <Text style={[styles.loginSubtitle, isDarkMode && styles.textMutedDark, { marginTop: 6 }]}>
               {userName}
             </Text>
           </View>
 
-          <View style={[styles.loginFormCard, isDarkMode && styles.loginFormCardDark, { marginTop: 60 }]}>
-            <Text style={[styles.inputLabel, isDarkMode && styles.inputLabelDark, { textAlign: 'center' }]}>ENTER YOUR PIN</Text>
-            <TextInput
-              style={[styles.loginInput, isDarkMode && styles.loginInputDark, { fontSize: 32, textAlign: 'center', letterSpacing: 16, marginTop: 16 }]}
+          <Animated.View style={{ marginTop: 48, transform: [{ translateX: pinShakeAnim }] }}>
+            <Text style={[styles.pinScreenLabel, isDarkMode && styles.textDark]}>Enter your PIN</Text>
+            <PinPad
               value={enteredPin}
-              onChangeText={(text) => setEnteredPin(text.replace(/[^0-9]/g, '').slice(0, 4))}
-              placeholder="••••"
-              placeholderTextColor={isDarkMode ? "#7a6f73" : "#8f6f73"}
-              keyboardType="number-pad"
-              maxLength={4}
-              secureTextEntry
-              returnKeyType="done"
-              onSubmitEditing={handlePinEntry}
+              onChange={setEnteredPin}
+              isDarkMode={isDarkMode}
             />
-
-            <TouchableOpacity 
-              activeOpacity={0.8} 
-              onPress={handlePinEntry} 
-              style={{ marginTop: 32 }}
-              disabled={enteredPin.length !== 4}
-            >
-              <LinearGradient
-                colors={enteredPin.length === 4 ? ['#FF6B8B', '#FF4071'] : ['#ccc', '#aaa']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.loginButton}
-              >
-                <Text style={styles.loginButtonText}>Unlock</Text>
-              </LinearGradient>
-            </TouchableOpacity>
 
             <TouchableOpacity 
               activeOpacity={0.7} 
@@ -2597,7 +2562,7 @@ export default function App() {
                 Use Biometric
               </Text>
             </TouchableOpacity>
-          </View>
+          </Animated.View>
         </ScrollView>
       </TouchableOpacity>
     </KeyboardAvoidingView>
@@ -2704,9 +2669,15 @@ export default function App() {
           <TouchableOpacity activeOpacity={1} style={[styles.iconButton, isDarkMode && styles.iconButtonDark]} onPress={() => setIsDarkMode(!isDarkMode)}>
             {isDarkMode ? <Sun size={18} color="#e3bdc1" /> : <Sun size={18} color="#5b4043" />}
           </TouchableOpacity>
-          <TouchableOpacity activeOpacity={1} style={[styles.iconButton, isDarkMode && styles.iconButtonDark]}>
+          <TouchableOpacity activeOpacity={1} style={[styles.iconButton, isDarkMode && styles.iconButtonDark]}
+            accessibilityRole="button"
+            accessibilityLabel="Go to reminders"
+            onPress={() => setCurrentScreen('reminders')}
+          >
             <Bell size={18} color="#b80045" />
-            <View style={[styles.notificationDot, isDarkMode && styles.notificationDotDark]} />
+            {remindersNeedingAttention.length > 0 && (
+              <View style={[styles.notificationDot, isDarkMode && styles.notificationDotDark]} />
+            )}
           </TouchableOpacity>
         </View>
       </View>
@@ -2721,12 +2692,16 @@ export default function App() {
       )}
 
       {/* Floating Action Button */}
+      {isAuthenticated && !showSetup && !showPinEntry && (
       <TouchableOpacity activeOpacity={1}
-        style={styles.fab}
+        style={[styles.fab, isDarkMode && styles.fabDark]}
+        accessibilityRole="button"
+        accessibilityLabel="Add something"
         onPress={() => setShowActionMenu(true)}
       >
-        <Plus size={28} color="#fff" />
+        <Plus size={28} color={isDarkMode ? '#1c1b22' : '#fff'} />
       </TouchableOpacity>
+      )}
 
       {/* Bottom Navigation */}
       {isAuthenticated && !showSetup && !showPinEntry && (
@@ -2782,6 +2757,7 @@ export default function App() {
 
             <ScrollView
               style={styles.modalBody}
+              contentContainerStyle={styles.modalBodyScrollContent}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
             >
@@ -3002,6 +2978,7 @@ export default function App() {
 
             <ScrollView
               style={styles.modalBody}
+              contentContainerStyle={styles.modalBodyScrollContent}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
             >
@@ -3190,6 +3167,7 @@ export default function App() {
 
             <ScrollView
               style={styles.modalBody}
+              contentContainerStyle={styles.modalBodyScrollContent}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
             >
@@ -4806,6 +4784,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: '90%',
+    flexShrink: 1,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -4828,6 +4807,10 @@ const styles = StyleSheet.create({
   },
   modalBody: {
     padding: 20,
+    flexShrink: 1,
+  },
+  modalBodyScrollContent: {
+    paddingBottom: 120,
   },
   cardPreviewSection: {
     marginBottom: 24,
@@ -5327,6 +5310,11 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 8,
   },
+  fabDark: {
+    backgroundColor: '#ff6b9d',
+    shadowColor: '#000000',
+    shadowOpacity: 0.5,
+  },
   actionMenuOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -5581,6 +5569,81 @@ const styles = StyleSheet.create({
   },
   notificationDotDark: {
     backgroundColor: '#ff6b9d',
+  },
+  pinScreenContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: 24,
+    paddingBottom: 40,
+  },
+  pinScreenLabel: {
+    fontSize: 17,
+    fontWeight: '600',
+    color: '#1c1b22',
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    textAlign: 'center',
+    marginBottom: 28,
+  },
+  pinPadWrap: {
+    alignItems: 'center',
+    width: '100%',
+  },
+  pinDotsRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginBottom: 34,
+  },
+  pinDot: {
+    width: 15,
+    height: 15,
+    borderRadius: 8,
+    marginHorizontal: 9,
+    backgroundColor: '#e0e0e0',
+  },
+  pinDotDark: {
+    backgroundColor: '#3a3a3c',
+  },
+  pinDotFilled: {
+    backgroundColor: '#1c1b22',
+  },
+  pinDotFilledDark: {
+    backgroundColor: '#f2f2f5',
+  },
+  pinGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    width: '100%',
+    maxWidth: 400,
+    paddingHorizontal: 24,
+  },
+  pinKeyCell: {
+    width: '33.333%',
+    paddingHorizontal: 7,
+    paddingVertical: 6,
+  },
+  pinKey: {
+    height: 54,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#f2f2f2',
+  },
+  pinKeyDark: {
+    backgroundColor: '#2f2d36',
+  },
+  pinKeyDisabled: {
+    backgroundColor: 'transparent',
+  },
+  pinKeyText: {
+    fontSize: 25,
+    fontWeight: '600',
+    color: '#1c1b22',
+    fontFamily: 'PlusJakartaSans-SemiBold',
+    includeFontPadding: false,
+    textAlignVertical: 'center',
+  },
+  pinKeyTextDark: {
+    color: '#f2f2f5',
   },
   emptyWalletsDark: {
     backgroundColor: '#312f37',
