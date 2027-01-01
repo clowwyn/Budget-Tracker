@@ -30,7 +30,7 @@ export function WalletCard({ wallet, onEdit, onDelete, preview = false, classNam
   const typeLabel = WALLET_TYPE_LABEL[wallet.type];
   const institution = wallet.type === 'cash' ? 'Cash' : wallet.institution || typeLabel;
   const showInstitution = wallet.type !== 'cash';
-  const art = wallet.type === 'cash' ? undefined : walletCardArt(wallet.institution);
+  const art = walletCardArt(wallet.type === 'cash' ? 'Cash' : wallet.institution);
 
   return (
     <div

@@ -1,10 +1,10 @@
 # Provider card art
 
 Transparent-background PNG masters for the Bloom wallet cards. Every provider
-uses the official logo and a brand palette researched from the provider's own
-website, app icon or brand guidelines (January 2027). Only the brand colour and
-logo change between providers; card proportions, glass gradient, edge lighting
-and logo placement stay identical so the set reads as one system.
+uses its logo and a brand palette researched from the provider's own website,
+app icon or brand guidelines (January 2027). Only the brand colour and logo
+change between providers; card proportions, glass gradient, edge lighting and
+logo placement stay identical so the set reads as one system.
 
 - `*-card.png` — 1536 × 969 transparent PNG; the rounded card silhouette is the
   only opaque area (no canvas, background or outer shadow).
@@ -25,6 +25,9 @@ and logo placement stay identical so the set reads as one system.
 - Digital banks: GoTyme (#00F5FA / #2D2D3A), CIMB (#EC1C24), MariBank (#E86000
   / #2870E0), UNO Digital Bank (black with Capri/French Violet/Steel Pink
   gradient mark), Tonik (#785AFF), UnionDigital (#52279E / #8052C1).
+- Other wallets & cash: PayPal (#003087 / #0070BA / #009CDE), Wise (#9FE870 /
+  #163300), Cash (custom banknote lockup on deep jade #17634A with a warm gold
+  accent).
 
-`Cash`, `Other`, `PayPal` and `Wise` keep the muted gradient presets in
+`Other` and legacy wallets keep the muted gradient presets in
 `src/data/wallets.ts`.

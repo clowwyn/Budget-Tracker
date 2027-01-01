@@ -34,12 +34,12 @@ semantic tokens, ReUI-style components, Motion animations, self-hosted
 - **Wallets** — bank accounts, debit/credit cards, e-wallets and cash with
   a searchable two-level institution picker (**E-Wallets** and **Banks**, with
   popular e-wallets, traditional banks and digital banks plus an Other tab),
-  branded liquid-glass card art matched to every listed e-wallet and bank
-  (22 providers, official logos and researched brand palettes; transparent
-  PNG masters in `releases/cards/`) plus 12 muted gradient presets for Cash,
-  Other and legacy wallets, currency (PHP / USD / JPY), a refined SVG
-  champagne-metal chip and last-four digits. Edit or delete any wallet;
-  balances stay in sync with transactions.
+  branded liquid-glass card art matched to every listed e-wallet and bank,
+  plus PayPal, Wise and Cash (25 designs with official or custom logos and
+  researched brand palettes; transparent PNG masters in `releases/cards/`),
+  12 muted gradient fallbacks for Other and legacy wallets, currency (PHP /
+  USD / JPY), a refined SVG champagne-metal chip and last-four digits. Edit
+  or delete any wallet; balances stay in sync with transactions.
 - **Transactions** — log expenses, income and transfers; category icon grid;
   wallet chips; transfers store both sides so deleting one restores both
   balances; search + type/wallet/category filters; monthly income / expense /
@@ -189,7 +189,7 @@ phones, so no option is hidden off-screen.
   rough effort estimate are in [`DATA_AND_SYNC.md`](./DATA_AND_SYNC.md).
 - **Speed:** the production build is one ~548 KB JS bundle (~167 KB gzip) and
   ~104 KB CSS (~16 KB gzip); the service worker precaches the app, fonts,
-  icons and all 22 card artworks (~1.8 MB) so repeat opens are instant and
+  icons and all 25 card artworks (~1.8 MB) so repeat opens are instant and
   offline, with no API latency.
 
 ## Project structure (web app)

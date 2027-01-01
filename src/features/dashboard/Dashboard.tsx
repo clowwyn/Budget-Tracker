@@ -212,23 +212,37 @@ export function Dashboard({ onNavigate }: DashboardProps) {
         <Card className="relative overflow-hidden p-5 sm:p-6 xl:col-span-6">
           <div className="balance-glint pointer-events-none absolute inset-0" aria-hidden="true" />
           <div className="relative flex flex-col gap-5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-                  Total balance
-                </p>
-                <p className="mt-2 font-mono text-[34px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-foreground sm:text-[42px]">
-                  {hideBalances
-                    ? '••••••'
-                    : `${currencySymbol(headlineCurrency)}${formatNumber(headlineAmount)}`}
-                </p>
+            <div className="flex flex-col gap-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                    Total balance
+                  </p>
+                  <p className="mt-2 font-mono text-[34px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-foreground sm:text-[42px]">
+                    {hideBalances
+                      ? '••••••'
+                      : `${currencySymbol(headlineCurrency)}${formatNumber(headlineAmount)}`}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={toggleHide}
+                  aria-label={hideBalances ? 'Show balances' : 'Hide balances'}
+                  title={hideBalances ? 'Show balances' : 'Hide balances'}
+                  className="grid size-9 flex-none place-items-center rounded-full border border-border bg-background/50 text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {hideBalances ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                 {singleCurrency ? (
-                  <p className="mt-2.5 text-[11.5px] text-muted-foreground">
+                  <p className="text-[11.5px] text-muted-foreground">
                     Across {wallets.length} wallet{wallets.length === 1 ? '' : 's'} ·{' '}
                     {headlineCurrencyInfo.name}
                   </p>
                 ) : (
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-1.5">
                     {totals.map((entry) => (
                       <span
                         key={entry.currency}
@@ -242,18 +256,10 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                     ))}
                   </div>
                 )}
-              </div>
-              <div className="flex flex-none flex-col items-end gap-2">
-                <button
-                  type="button"
-                  onClick={toggleHide}
-                  aria-label={hideBalances ? 'Show balances' : 'Hide balances'}
-                  title={hideBalances ? 'Show balances' : 'Hide balances'}
-                  className="grid size-9 place-items-center rounded-full border border-border bg-background/50 text-muted-foreground transition-colors hover:text-foreground"
+                <Badge
+                  className="shrink-0"
+                  variant={monthStats.net >= 0 ? 'success' : 'destructive'}
                 >
-                  {hideBalances ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
-                </button>
-                <Badge variant={monthStats.net >= 0 ? 'success' : 'destructive'}>
                   {monthStats.net >= 0 ? (
                     <TrendingUp className="size-3" aria-hidden />
                   ) : (

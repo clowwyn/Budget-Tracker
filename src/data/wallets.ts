@@ -20,6 +20,7 @@
 } from 'lucide-react';
 import bdoCardArt from '@/assets/cards/bdo-card.webp';
 import bpiCardArt from '@/assets/cards/bpi-card.webp';
+import cashCardArt from '@/assets/cards/cash-card.webp';
 import chinabankCardArt from '@/assets/cards/chinabank-card.webp';
 import cimbCardArt from '@/assets/cards/cimb-card.webp';
 import coinsphCardArt from '@/assets/cards/coinsph-card.webp';
@@ -32,6 +33,7 @@ import maribankCardArt from '@/assets/cards/maribank-card.webp';
 import mayaCardArt from '@/assets/cards/maya-card.webp';
 import metrobankCardArt from '@/assets/cards/metrobank-card.webp';
 import palawanpayCardArt from '@/assets/cards/palawanpay-card.webp';
+import paypalCardArt from '@/assets/cards/paypal-card.webp';
 import pnbCardArt from '@/assets/cards/pnb-card.webp';
 import rcbcCardArt from '@/assets/cards/rcbc-card.webp';
 import securitybankCardArt from '@/assets/cards/securitybank-card.webp';
@@ -40,6 +42,7 @@ import tonikCardArt from '@/assets/cards/tonik-card.webp';
 import unionbankCardArt from '@/assets/cards/unionbank-card.webp';
 import uniondigitalCardArt from '@/assets/cards/uniondigital-card.webp';
 import unodigitalCardArt from '@/assets/cards/unodigital-card.webp';
+import wiseCardArt from '@/assets/cards/wise-card.webp';
 import type { Wallet, WalletType } from '@/domain/types';
 
 export type InstitutionParent = 'ewallet' | 'bank' | 'other';
@@ -118,7 +121,7 @@ export const INSTITUTION_SECTIONS: InstitutionSection[] = [
     hint: 'Not listed above',
     items: [
       { name: 'PayPal', color: '#003087', keywords: 'pay pal' },
-      { name: 'Wise', color: '#1E8E3E', keywords: 'transferwise' },
+      { name: 'Wise', color: '#9FE870', keywords: 'transferwise' },
       { name: 'Other', color: '#6B7280', keywords: 'custom cash' },
     ],
   },
@@ -290,6 +293,9 @@ const PROVIDER_CARD_ART: Record<string, string> = {
   unodigitalbank: unodigitalCardArt,
   tonik: tonikCardArt,
   uniondigital: uniondigitalCardArt,
+  paypal: paypalCardArt,
+  wise: wiseCardArt,
+  cash: cashCardArt,
   /* Legacy aliases from older backups. */
   paymaya: mayaCardArt,
   seabank: maribankCardArt,

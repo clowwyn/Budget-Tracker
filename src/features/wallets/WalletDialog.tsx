@@ -83,7 +83,7 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
     return WALLET_GRADIENTS.find((item) => item.name === gradientName)?.colors ?? WALLET_GRADIENTS[0]!.colors;
   }, [customColors, gradientName]);
 
-  const providerArt = type === 'cash' ? undefined : walletCardArt(institution);
+  const providerArt = walletCardArt(type === 'cash' ? 'Cash' : institution);
 
   const handleInstitutionChange = (next: string) => {
     setInstitution(next);
@@ -214,7 +214,7 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
               <HandCoins className="mt-0.5 size-4 flex-none text-primary-ink" aria-hidden />
               <span>
                 <span className="font-medium text-foreground">Cash wallet</span> — no institution
-                needed. Pick a card gradient below.
+                needed. Cash wallets use their own built-in banknote card design.
               </span>
             </div>
           ) : (
@@ -309,9 +309,12 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
             <div className="flex items-start gap-2.5 rounded-xl border border-border bg-background/40 px-3.5 py-3 text-[11.5px] leading-[1.55] text-muted-foreground dark:bg-black/20">
               <CreditCard className="mt-0.5 size-4 flex-none text-primary-ink" aria-hidden />
               <span>
-                <span className="font-medium text-foreground">{institution} card art</span> is matched
-                automatically — the brand colour, glass lighting and logo change per provider while
-                the rest of the card stays identical. Pick Other to use a custom gradient.
+                <span className="font-medium text-foreground">
+                  {type === 'cash' ? 'Cash card art' : `${institution} card art`}
+                </span>{' '}
+                {type === 'cash'
+                  ? 'is matched automatically — no gradient needed.'
+                  : 'is matched automatically — the brand colour, glass lighting and logo change per provider while the rest of the card stays identical. Pick Other to use a custom gradient.'}
               </span>
             </div>
           ) : (
