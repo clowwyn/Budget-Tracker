@@ -13,10 +13,18 @@ import { SettingsPage } from '@/features/settings/SettingsPage';
 import { TransactionsPage } from '@/features/transactions/TransactionsPage';
 import { WalletsPage } from '@/features/wallets/WalletsPage';
 import { notifyDueReminders } from '@/lib/notifications';
+import {
+  AUTO_LOCK_MS,
+  canResumeUnlocked,
+  writeLastActive,
+  writeSessionUnlocked,
+} from '@/lib/session';
 import { BudgetProvider, useBudget } from '@/store/BudgetProvider';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
 type EntryState = 'loading' | 'setup' | 'locked' | 'unlocked';
+
+const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const;
 
 function AppGate() {
   const { ready, data } = useBudget();
@@ -28,13 +36,41 @@ function AppGate() {
   const [downloadOpen, setDownloadOpen] = useState(false);
   const initialised = useRef(false);
   const themeSynced = useRef(false);
+  const lastActiveRef = useRef(Date.now());
 
-  /* Decide the first screen once the local documents have loaded. */
+  const lock = useCallback(() => {
+    writeSessionUnlocked(false);
+    setEntry('locked');
+  }, []);
+
+  const unlock = useCallback(() => {
+    writeSessionUnlocked(true);
+    const now = Date.now();
+    writeLastActive(now);
+    lastActiveRef.current = now;
+    setEntry('unlocked');
+  }, []);
+
+  /* Decide the first screen once the local documents have loaded. A reload in
+     the same tab resumes unlocked; a new tab/session or an idle gap asks for
+     the PIN again. */
   useEffect(() => {
     if (!ready || initialised.current) return;
     initialised.current = true;
     const settings = data.settings;
-    setEntry(!settings.onboarded ? 'setup' : settings.pinHash ? 'locked' : 'unlocked');
+    if (!settings.onboarded) {
+      setEntry('setup');
+    } else if (!settings.pinHash) {
+      setEntry('unlocked');
+    } else if (canResumeUnlocked()) {
+      const now = Date.now();
+      writeLastActive(now);
+      lastActiveRef.current = now;
+      setEntry('unlocked');
+    } else {
+      writeSessionUnlocked(false);
+      setEntry('locked');
+    }
   }, [ready, data.settings]);
 
   /* Restore the saved appearance preference once. */
@@ -47,10 +83,58 @@ function AppGate() {
   /* After a reset, data is wiped and onboarding starts over. */
   useEffect(() => {
     if (!ready) return;
-    if (!data.settings.onboarded && entry !== 'setup' && entry !== 'loading') {
-      setEntry('setup');
+    if (!data.settings.onboarded) {
+      writeSessionUnlocked(false);
+      if (entry !== 'setup' && entry !== 'loading') setEntry('setup');
     }
   }, [ready, data.settings.onboarded, entry]);
+
+  /* Inactivity auto-lock: any pointer/key/wheel/touch/scroll activity resets
+     the timer; after five idle minutes (or returning to a tab that has been
+     idle longer than that) the PIN screen takes over again. */
+  useEffect(() => {
+    if (entry !== 'unlocked' || !data.settings.pinHash) return;
+    let lastWrite = 0;
+    const markActive = () => {
+      const now = Date.now();
+      lastActiveRef.current = now;
+      if (now - lastWrite > 1500) {
+        lastWrite = now;
+        writeLastActive(now);
+      }
+    };
+    markActive();
+    writeLastActive(lastActiveRef.current);
+
+    const checkIdle = () => {
+      if (Date.now() - lastActiveRef.current >= AUTO_LOCK_MS) lock();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        if (Date.now() - lastActiveRef.current >= AUTO_LOCK_MS) lock();
+        else markActive();
+      } else {
+        writeLastActive(lastActiveRef.current);
+      }
+    };
+
+    for (const eventName of ACTIVITY_EVENTS) {
+      window.addEventListener(eventName, markActive, { passive: true });
+    }
+    window.addEventListener('scroll', markActive, { passive: true });
+    const timer = window.setInterval(checkIdle, 15_000);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      for (const eventName of ACTIVITY_EVENTS) {
+        window.removeEventListener(eventName, markActive);
+      }
+      window.removeEventListener('scroll', markActive);
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      writeLastActive(lastActiveRef.current);
+    };
+  }, [entry, data.settings.pinHash, lock]);
 
   /* Local bill notifications while the app is unlocked (at most once a day each). */
   useEffect(() => {
@@ -94,19 +178,18 @@ function AppGate() {
       <SetupFlow
         onComplete={() => {
           setRoute('dashboard');
-          setEntry('unlocked');
+          unlock();
         }}
       />
     );
   }
 
   if (entry === 'locked') {
-    return <LockScreen onUnlocked={() => setEntry('unlocked')} />;
+    return <LockScreen onUnlocked={unlock} />;
   }
 
   const canDownload = !Capacitor.isNativePlatform();
   const openDownload = canDownload ? () => setDownloadOpen(true) : undefined;
-  const lock = () => setEntry('locked');
   const canLock = Boolean(data.settings.pinHash);
 
   return (

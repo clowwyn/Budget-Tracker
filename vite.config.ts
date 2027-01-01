@@ -78,4 +78,11 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  server: {
+    watch: {
+      // Keep the dev server out of build output folders (Android Gradle copies
+      // the web build into android/app/src/main/assets and intermediates).
+      ignored: ['**/android/**', '**/releases/**', '**/mobile/**', '**/dist/**'],
+    },
+  },
 });

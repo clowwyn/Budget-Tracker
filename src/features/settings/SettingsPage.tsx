@@ -382,7 +382,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
               title="PIN lock"
               description={
                 hasPin
-                  ? 'A 4-digit PIN is required each time Bloom opens in this browser.'
+                  ? 'Asked in a new tab or after 5 minutes idle — refreshing keeps you unlocked.'
                   : 'Add a 4-digit PIN to lock Bloom when it opens on a shared device.'
               }
               action={

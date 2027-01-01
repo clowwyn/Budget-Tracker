@@ -367,7 +367,7 @@ export function SetupFlow({ onComplete }: SetupFlowProps) {
                 <Button
                   variant="secondary"
                   size="lg"
-                  className="sm:w-auto sm:px-5"
+                  className="w-full sm:w-auto sm:flex-none sm:px-5"
                   onClick={() => {
                     setError(null);
                     setStep(1);
@@ -375,7 +375,12 @@ export function SetupFlow({ onComplete }: SetupFlowProps) {
                 >
                   Back
                 </Button>
-                <Button size="lg" className="flex-1" onClick={() => void finish()} disabled={busy}>
+                <Button
+                  size="lg"
+                  className="w-full sm:flex-1"
+                  onClick={() => void finish()}
+                  disabled={busy}
+                >
                   Open Bloom
                 </Button>
               </div>

@@ -11,6 +11,7 @@ import {
 } from './date';
 import { formatAmountInput, formatMoney, formatPercent, parseAmount, roundMoney } from './format';
 import { createPinRecord, hashPin, isValidPin, verifyPin } from './pin';
+import { AUTO_LOCK_MS, isSessionFresh } from './session';
 
 describe('money formatting', () => {
   it('rounds to cents and formats per currency', () => {
@@ -83,6 +84,20 @@ describe('dates', () => {
     expect(jan[0]).toEqual([null, null, null, null, null, 1, 2]);
     expect(jan.flat().filter((day) => day !== null)).toHaveLength(31);
     expect(jan.every((week) => week.length === 7)).toBe(true);
+  });
+});
+
+describe('auto-lock session freshness', () => {
+  it('resumes only an unlocked session that has been active within the timeout', () => {
+    const now = 1_000_000_000;
+    expect(isSessionFresh(true, now - 60_000, now)).toBe(true);
+    expect(isSessionFresh(true, now - (AUTO_LOCK_MS - 1), now)).toBe(true);
+    expect(isSessionFresh(true, now - AUTO_LOCK_MS, now)).toBe(false);
+    expect(isSessionFresh(true, now - AUTO_LOCK_MS - 1, now)).toBe(false);
+    expect(isSessionFresh(false, now - 1_000, now)).toBe(false);
+    expect(isSessionFresh(true, 0, now)).toBe(false);
+    expect(isSessionFresh(true, Number.NaN, now)).toBe(false);
+    expect(AUTO_LOCK_MS).toBe(5 * 60 * 1000);
   });
 });
 
