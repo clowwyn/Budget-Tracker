@@ -65,7 +65,13 @@
   }
 
   .wallet-card-art::after {
-    background: linear-gradient(180deg, transparent 52%, rgb(0 0 0 / 0.26) 100%);
+    background: linear-gradient(
+      180deg,
+      rgb(0 0 0 / 0.16) 0%,
+      transparent 26%,
+      transparent 46%,
+      rgb(0 0 0 / 0.42) 100%
+    );
   }
 
   .wallet-card::before {

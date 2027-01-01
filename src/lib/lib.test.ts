@@ -12,6 +12,12 @@ import {
 import { formatAmountInput, formatMoney, formatPercent, parseAmount, roundMoney } from './format';
 import { createPinRecord, hashPin, isValidPin, verifyPin } from './pin';
 import { AUTO_LOCK_MS, isSessionFresh } from './session';
+import {
+  INSTITUTION_CHOICES,
+  institutionParentOf,
+  normalizeInstitution,
+  searchInstitutions,
+} from '@/data/wallets';
 
 describe('money formatting', () => {
   it('rounds to cents and formats per currency', () => {
@@ -98,6 +104,35 @@ describe('auto-lock session freshness', () => {
     expect(isSessionFresh(true, 0, now)).toBe(false);
     expect(isSessionFresh(true, Number.NaN, now)).toBe(false);
     expect(AUTO_LOCK_MS).toBe(5 * 60 * 1000);
+  });
+});
+
+describe('institution picker data', () => {
+  it('groups the requested institutions under e-wallets and banks', () => {
+    expect(INSTITUTION_CHOICES).toHaveLength(25);
+    expect(institutionParentOf('GCash')).toBe('ewallet');
+    expect(institutionParentOf('PalawanPay')).toBe('ewallet');
+    expect(institutionParentOf('BDO')).toBe('bank');
+    expect(institutionParentOf('MariBank')).toBe('bank');
+    expect(institutionParentOf('PayPal')).toBe('other');
+    expect(institutionParentOf('Cash')).toBe('other');
+  });
+
+  it('searches by name, alias and group label', () => {
+    expect(searchInstitutions('seabank').map((item) => item.name)).toEqual(['MariBank']);
+    expect(searchInstitutions('paymaya').map((item) => item.name)).toEqual(['Maya']);
+    expect(searchInstitutions('digital').length).toBeGreaterThanOrEqual(6);
+    expect(searchInstitutions('gcash')[0]?.name).toBe('GCash');
+    expect(searchInstitutions('zzzz')).toEqual([]);
+  });
+
+  it('normalises old institution names from backups', () => {
+    expect(normalizeInstitution('PayMaya')).toBe('Maya');
+    expect(normalizeInstitution('SeaBank')).toBe('MariBank');
+    expect(normalizeInstitution('gotyme bank')).toBe('GoTyme');
+    expect(normalizeInstitution('UnionBank')).toBe('UnionBank');
+    expect(normalizeInstitution('Cash')).toBe('Cash');
+    expect(normalizeInstitution(undefined)).toBe('Other');
   });
 });
 

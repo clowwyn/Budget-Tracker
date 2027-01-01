@@ -1,4 +1,4 @@
-import { Check, CreditCard, Trash2 } from 'lucide-react';
+import { Check, CreditCard, HandCoins, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -8,10 +8,10 @@ import { Field, Input } from '@/components/ui/input';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useToast } from '@/components/ui/toast';
 import {
-  INSTITUTIONS,
   WALLET_GRADIENTS,
   WALLET_TYPES,
   gradientToCss,
+  institutionParentOf,
   walletCardArt,
   walletGradient,
 } from '@/data/wallets';
@@ -20,6 +20,7 @@ import { SUPPORTED_CURRENCIES, currencySymbol, formatAmountInput, parseAmount } 
 import { cn } from '@/lib/utils';
 import { DEFAULT_WALLET_COLOR } from '@/data/wallets';
 import { useBudget } from '@/store/BudgetProvider';
+import { InstitutionPicker } from './InstitutionPicker';
 import { WalletCard } from './WalletCard';
 
 interface WalletDialogProps {
@@ -49,7 +50,7 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
     setError(null);
     setConfirmDelete(false);
     if (wallet) {
-      setInstitution(wallet.institution || 'Other');
+      setInstitution(wallet.type === 'cash' ? 'Cash' : wallet.institution || 'Other');
       setName(wallet.name);
       setType(wallet.type);
       setBalanceText(formatAmountInput(String(wallet.balance), true));
@@ -83,6 +84,25 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
   }, [customColors, gradientName]);
 
   const providerArt = type === 'cash' ? undefined : walletCardArt(institution);
+
+  const handleInstitutionChange = (next: string) => {
+    setInstitution(next);
+    const parent = institutionParentOf(next);
+    if (parent === 'ewallet' || next === 'PayPal' || next === 'Wise') {
+      if (type === 'bank' || type === 'debit' || type === 'credit') setType('wallet');
+    } else if (parent === 'bank' && type === 'wallet') {
+      setType('bank');
+    }
+  };
+
+  const handleTypeChange = (next: WalletType) => {
+    setType(next);
+    if (next === 'cash') {
+      setInstitution('Cash');
+    } else if (institution === 'Cash') {
+      setInstitution(next === 'wallet' ? 'GCash' : 'BDO');
+    }
+  };
 
   const parsedBalance = parseAmount(balanceText === '' ? '0' : balanceText);
   const previewWallet: Wallet = {
@@ -189,32 +209,17 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
             </div>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-              Institution
-            </p>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Institution">
-              {INSTITUTIONS.map((item) => {
-                const active = institution === item;
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setInstitution(item)}
-                    className={cn(
-                      'h-8 rounded-lg border px-2.5 text-xs font-medium transition-colors',
-                      active
-                        ? 'border-primary/40 bg-primary/14 text-primary-ink'
-                        : 'border-border bg-background/40 text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
-                    )}
-                  >
-                    {item}
-                  </button>
-                );
-              })}
+          {type === 'cash' ? (
+            <div className="flex items-start gap-2.5 rounded-xl border border-border bg-background/40 px-3.5 py-3 text-[11.5px] leading-[1.55] text-muted-foreground dark:bg-black/20">
+              <HandCoins className="mt-0.5 size-4 flex-none text-primary-ink" aria-hidden />
+              <span>
+                <span className="font-medium text-foreground">Cash wallet</span> — no institution
+                needed. Pick a card gradient below.
+              </span>
             </div>
-          </div>
+          ) : (
+            <InstitutionPicker value={institution} onChange={handleInstitutionChange} />
+          )}
 
           <Field label="Wallet nickname" htmlFor="wallet-name">
             <Input
@@ -240,7 +245,7 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
                     type="button"
                     aria-pressed={active}
                     title={option.hint}
-                    onClick={() => setType(option.value)}
+                    onClick={() => handleTypeChange(option.value)}
                     className={cn(
                       'h-8 rounded-lg border px-2.5 text-xs font-medium transition-colors',
                       active
@@ -306,8 +311,7 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
               <span>
                 <span className="font-medium text-foreground">{institution} card art</span> is matched
                 automatically — the brand colour, glass lighting and logo change per provider while
-                the rest of the card stays identical. Choose another institution to use a custom
-                gradient.
+                the rest of the card stays identical. Pick Other to use a custom gradient.
               </span>
             </div>
           ) : (

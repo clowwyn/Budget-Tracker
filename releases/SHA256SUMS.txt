@@ -1,1 +1,1 @@
-05c26eafbacbf55755d5bb31f10ea9fec7262c79c5ca2d318a3b2238c74cb9c8  BloomBudget-android-debug.apk
+259386e71d5c71fe1a6c886714058376ecec9e7db61abdfd1513d5ec930cdff8  BloomBudget-android-debug.apk

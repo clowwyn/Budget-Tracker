@@ -1,5 +1,4 @@
 import { CreditCard, Pencil, Trash2 } from 'lucide-react';
-import chipImage from '@/assets/chip.png';
 import {
   WALLET_TYPE_LABEL,
   gradientToCss,
@@ -10,6 +9,7 @@ import {
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { Wallet } from '@/domain/types';
+import { CardChip } from './CardChip';
 
 interface WalletCardProps {
   wallet: Wallet;
@@ -28,7 +28,8 @@ export function WalletCard({ wallet, onEdit, onDelete, preview = false, classNam
   const Icon = walletTypeIcon(wallet.type);
   const hasChip = wallet.type === 'bank' || wallet.type === 'debit' || wallet.type === 'credit';
   const typeLabel = WALLET_TYPE_LABEL[wallet.type];
-  const institution = wallet.institution || typeLabel;
+  const institution = wallet.type === 'cash' ? 'Cash' : wallet.institution || typeLabel;
+  const showInstitution = wallet.type !== 'cash';
   const art = wallet.type === 'cash' ? undefined : walletCardArt(wallet.institution);
 
   return (
@@ -52,7 +53,7 @@ export function WalletCard({ wallet, onEdit, onDelete, preview = false, classNam
 
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
-          {art ? (
+          {art || !showInstitution ? (
             <span className="sr-only">{institution}</span>
           ) : (
             <>
@@ -95,12 +96,7 @@ export function WalletCard({ wallet, onEdit, onDelete, preview = false, classNam
 
       <div className="mt-3.5 flex items-center justify-between">
         {hasChip ? (
-          <img
-            src={chipImage}
-            alt=""
-            draggable={false}
-            className="h-[26px] w-auto opacity-95 drop-shadow-[0_2px_4px_rgb(0_0_0/0.25)]"
-          />
+          <CardChip className="drop-shadow-[0_2px_3px_rgb(0_0_0/0.22)]" />
         ) : (
           <span className="grid size-8 place-items-center rounded-lg border border-white/20 bg-white/10">
             <Icon className="size-4" aria-hidden="true" />
@@ -121,7 +117,7 @@ export function WalletCard({ wallet, onEdit, onDelete, preview = false, classNam
           <p className="truncate text-[15px] font-semibold leading-snug tracking-[-0.01em] text-white">
             {wallet.name}
           </p>
-          {wallet.lastFour && (
+          {wallet.lastFour && wallet.type !== 'cash' && (
             <p className="mt-0.5 font-mono text-[10.5px] tracking-[0.18em] text-white/75">
               •••• {wallet.lastFour}
             </p>

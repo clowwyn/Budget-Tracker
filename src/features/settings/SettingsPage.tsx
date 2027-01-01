@@ -312,12 +312,9 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
       />
 
       <div className="grid gap-6 lg:grid-cols-[216px_minmax(0,1fr)] lg:items-start">
-        {/* Section nav: sticky rail on desktop, scrollable chips on phones */}
-        <nav
-          aria-label="Settings sections"
-          className="no-scrollbar -mx-4 overflow-x-auto px-4 lg:sticky lg:top-20 lg:mx-0 lg:overflow-visible lg:px-0"
-        >
-          <div className="flex w-max gap-1 rounded-2xl border border-border/80 bg-card/60 p-1.5 lg:w-full lg:flex-col">
+        {/* Section nav: every option visible in a grid on phones, sticky rail on desktop */}
+        <nav aria-label="Settings sections" className="lg:sticky lg:top-20">
+          <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-border/80 bg-card/60 p-1.5 sm:grid-cols-3 lg:flex lg:flex-col lg:gap-1">
             {SETTINGS_SECTIONS.map((section) => {
               const Icon = section.icon;
               const active = activeSection === section.id;
@@ -328,7 +325,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
                   aria-current={active ? 'true' : undefined}
                   onClick={() => jumpToSection(section.id)}
                   className={cn(
-                    'inline-flex h-9 flex-none items-center gap-2.5 rounded-xl px-3 text-[13px] font-medium transition-colors lg:w-full',
+                    'inline-flex h-9 min-w-0 w-full items-center gap-2 rounded-xl px-2.5 text-left text-[12.5px] font-medium transition-colors lg:gap-2.5 lg:px-3 lg:text-[13px]',
                     active
                       ? 'bg-primary/12 text-foreground ring-1 ring-inset ring-primary/25'
                       : 'text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
@@ -341,7 +338,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
                     )}
                     aria-hidden
                   />
-                  {section.label}
+                  <span className="truncate">{section.label}</span>
                 </button>
               );
             })}
@@ -350,32 +347,41 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
 
         <div className="flex min-w-0 flex-col gap-4">
           {/* Profile --------------------------------------------------------- */}
-          <Card id="settings-profile" className="scroll-mt-24 p-5">
+          <Card id="settings-profile" className="scroll-mt-24 p-4 sm:p-5">
             <SectionTitle icon={<User aria-hidden />} title="Profile" />
-            <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex min-w-0 items-center gap-3.5">
-                <span className="brand-gradient grid size-12 flex-none place-items-center rounded-2xl text-[17px] font-semibold text-white shadow-[0_12px_24px_-16px_rgb(0_0_0/0.45)]">
-                  {initial}
-                </span>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate text-[15px] font-semibold tracking-[-0.015em] text-foreground">
-                      {settings.userName || 'Your profile'}
-                    </p>
-                    <Badge variant="outline">Local profile</Badge>
-                  </div>
-                  <p className="mt-0.5 text-[11.5px] text-muted-foreground">Created {joined}</p>
+            <div className="mt-3.5 flex items-center gap-3">
+              <span className="brand-gradient grid size-11 flex-none place-items-center rounded-full text-[15px] font-semibold text-white shadow-[0_12px_24px_-16px_rgb(0_0_0/0.45)]">
+                {initial}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex min-w-0 items-center gap-2">
+                  <p className="truncate text-[15px] font-semibold tracking-[-0.015em] text-foreground">
+                    {settings.userName || 'Your profile'}
+                  </p>
+                  <Badge variant="outline" className="hidden shrink-0 sm:inline-flex">
+                    Local profile
+                  </Badge>
                 </div>
+                <p className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">
+                  Created {joined}
+                </p>
               </div>
-              <Button variant="secondary" size="sm" onClick={openNameDialog} className="self-start sm:self-auto">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={openNameDialog}
+                aria-label="Edit profile name"
+                className="flex-none"
+              >
                 <Pencil aria-hidden />
-                Edit name
+                <span className="hidden sm:inline">Edit name</span>
+                <span className="sm:hidden">Edit</span>
               </Button>
             </div>
-            <div className="mt-4 grid grid-cols-3 gap-2.5">
-              <StatPill label="Wallets" value={String(wallets.length)} />
-              <StatPill label="Transactions" value={String(transactions.length)} />
-              <StatPill label="Reminders" value={String(reminders.length)} />
+            <div className="mt-4 grid grid-cols-3 divide-x divide-border/70 overflow-hidden rounded-2xl border border-border bg-background/45 dark:bg-black/15">
+              <StatCell label="Wallets" value={String(wallets.length)} />
+              <StatCell label="Transactions" value={String(transactions.length)} />
+              <StatCell label="Reminders" value={String(reminders.length)} />
             </div>
           </Card>
 
@@ -727,13 +733,13 @@ function SectionTitle({ icon, title }: { icon: ReactNode; title: string }) {
   );
 }
 
-function StatPill({ label, value }: { label: string; value: string }) {
+function StatCell({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-border bg-background/45 px-2.5 py-2 dark:bg-black/15">
-      <p className="font-mono text-[9px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
+    <div className="min-w-0 px-2.5 py-2.5 sm:px-3.5">
+      <p className="truncate text-[9.5px] font-medium leading-tight tracking-[0.01em] text-muted-foreground sm:text-[10.5px]">
         {label}
       </p>
-      <p className="mt-0.5 font-mono text-[15px] font-semibold tabular-nums text-foreground">
+      <p className="mt-1 font-mono text-[16px] font-semibold leading-none tabular-nums text-foreground sm:text-[17px]">
         {value}
       </p>
     </div>

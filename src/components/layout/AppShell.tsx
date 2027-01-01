@@ -7,7 +7,6 @@ import {
   Download,
   LayoutDashboard,
   Lock,
-  Menu,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -50,6 +49,8 @@ const NAV_SECTIONS: Array<{ label: string; items: NavItem[] }> = [
     items: [{ route: 'settings', label: 'Settings', icon: Settings }],
   },
 ];
+
+const NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap((section) => section.items);
 
 const PAGE_TITLES: Record<Route, string> = {
   dashboard: 'Overview',
@@ -100,8 +101,9 @@ function IconButton({
 
 /**
  * Workspace shell modelled on the FaceTrack dashboard layout: a collapsible
- * shadcn-style sidebar (icon rail on desktop, off-canvas drawer on phones),
- * a breadcrumb top bar with date / theme / profile menu, and the page body.
+ * shadcn-style sidebar with an icon rail on desktop, a fixed bottom tab bar
+ * on phones/tablets, a breadcrumb top bar with date / theme / profile menu,
+ * and the page body.
  */
 export function AppShell({
   route,
@@ -127,7 +129,6 @@ export function AppShell({
       return false;
     }
   });
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
 
@@ -141,19 +142,8 @@ export function AppShell({
 
   /* Close transient navigation whenever the page changes. */
   useEffect(() => {
-    setMobileOpen(false);
     setProfileOpen(false);
   }, [route]);
-
-  /* Lock page scroll while the mobile drawer is open. */
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, [mobileOpen]);
 
   /* Profile menu: close on outside click or Escape. */
   useEffect(() => {
@@ -166,7 +156,6 @@ export function AppShell({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setProfileOpen(false);
-        setMobileOpen(false);
       }
     };
     document.addEventListener('mousedown', onMouseDown);
@@ -177,7 +166,7 @@ export function AppShell({
     };
   }, [profileOpen]);
 
-  /* Ctrl/Cmd + B toggles the sidebar (or the mobile drawer). */
+  /* Ctrl/Cmd + B toggles the desktop sidebar. */
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'b') return;
@@ -186,12 +175,9 @@ export function AppShell({
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
         return;
       }
+      if (window.matchMedia('(max-width: 1023px)').matches) return;
       event.preventDefault();
-      if (window.matchMedia('(max-width: 1023px)').matches) {
-        setMobileOpen((open) => !open);
-      } else {
-        setCollapsed((value) => !value);
-      }
+      setCollapsed((value) => !value);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -213,7 +199,6 @@ export function AppShell({
 
   const go = useCallback(
     (next: Route) => {
-      setMobileOpen(false);
       setProfileOpen(false);
       onNavigate(next);
     },
@@ -222,26 +207,14 @@ export function AppShell({
 
   return (
     <div className="app-bg flex min-h-dvh">
-      {/* Mobile drawer backdrop ------------------------------------------- */}
-      {mobileOpen && (
-        <button
-          type="button"
-          aria-label="Close navigation"
-          onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 z-50 cursor-default bg-black/55 backdrop-blur-[2px] lg:hidden"
-        />
-      )}
-
-      {/* Sidebar ----------------------------------------------------------- */}
+      {/* Sidebar (desktop) -------------------------------------------------- */}
       <aside
         id="app-sidebar"
         aria-label="Workspace navigation"
         className={cn(
-          'fixed inset-y-0 left-0 z-[60] flex w-[264px] flex-col border-r border-border bg-sidebar text-sidebar-foreground',
-          'transition-[width,transform] duration-300 ease-out',
-          'lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0',
+          'sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-sidebar text-sidebar-foreground',
+          'transition-[width] duration-300 ease-out lg:flex',
           collapsed ? 'lg:w-[78px]' : 'lg:w-[264px]',
-          mobileOpen ? 'translate-x-0 shadow-[0_24px_70px_-20px_rgb(0_0_0/0.7)]' : '-translate-x-full',
         )}
       >
         {/* Brand + collapse toggle */}
@@ -388,16 +361,6 @@ export function AppShell({
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         <header className="glass sticky top-0 z-40 flex h-14 items-center justify-between gap-3 border-b border-border/70 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open navigation"
-              aria-controls="app-sidebar"
-              aria-expanded={mobileOpen}
-              className="grid size-9 flex-none place-items-center rounded-xl border border-border bg-card/70 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground lg:hidden"
-            >
-              <Menu className="size-[18px]" aria-hidden />
-            </button>
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-xs">
               <span className="hidden font-medium text-muted-foreground sm:inline">Bloom</span>
               <ChevronRight
@@ -532,9 +495,50 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1480px] flex-1 px-4 pb-10 pt-4 sm:px-6 lg:px-8 lg:pb-12 lg:pt-6">
+        <main className="mx-auto w-full max-w-[1480px] flex-1 px-4 pb-[calc(92px+env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:px-8 lg:pb-12 lg:pt-6">
           {children}
         </main>
+
+        {/* Mobile bottom navigation ------------------------------------------ */}
+        <nav
+          aria-label="Primary navigation"
+          className="fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-background/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+        >
+          <div className="mx-auto grid h-16 max-w-xl grid-cols-5 px-1">
+            {NAV_ITEMS.map((item) => {
+              const active = item.route === route;
+              const Icon = item.icon;
+              const badge = badgeFor(item.route);
+              return (
+                <button
+                  key={item.route}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => go(item.route)}
+                  className={cn(
+                    'group relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[9.5px] font-medium leading-none tracking-[-0.005em] transition-colors min-[360px]:text-[10px]',
+                    active ? 'text-primary-ink' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'relative grid h-7 w-11 place-items-center rounded-full transition-colors',
+                      active ? 'bg-primary/15 text-primary-ink' : 'text-muted-foreground',
+                    )}
+                  >
+                    <Icon className="size-[18px]" aria-hidden />
+                    {badge?.tone === 'attention' && (
+                      <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 font-mono text-[8.5px] font-semibold leading-none text-primary-foreground">
+                        {badge.count}
+                      </span>
+                    )}
+                  </span>
+                  <span className="max-w-full truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       </div>
     </div>
   );

@@ -32,11 +32,14 @@ semantic tokens, ReUI-style components, Motion animations, self-hosted
   transactions and a spending-by-category breakdown. Month stepper for every
   stat.
 - **Wallets** — bank accounts, debit/credit cards, e-wallets and cash with
-  institution, live card preview, branded liquid-glass card art for GCash,
-  Maya, BDO and BPI (transparent PNG masters in `releases/cards/`) with 12
-  muted gradient fallbacks for other institutions, currency (PHP / USD / JPY)
-  and last-four digits. Edit or delete any wallet; balances stay in sync with
-  transactions.
+  a searchable two-level institution picker (**E-Wallets** and **Banks**, with
+  popular e-wallets, traditional banks and digital banks plus an Other tab),
+  branded liquid-glass card art matched to every listed e-wallet and bank
+  (22 providers, official logos and researched brand palettes; transparent
+  PNG masters in `releases/cards/`) plus 12 muted gradient presets for Cash,
+  Other and legacy wallets, currency (PHP / USD / JPY), a refined SVG
+  champagne-metal chip and last-four digits. Edit or delete any wallet;
+  balances stay in sync with transactions.
 - **Transactions** — log expenses, income and transfers; category icon grid;
   wallet chips; transfers store both sides so deleting one restores both
   balances; search + type/wallet/category filters; monthly income / expense /
@@ -151,19 +154,21 @@ v4 `@theme inline`):
 - **Calm card gradients** — fallback wallet cards use deeper, lower-chroma
   presets (Dusty Rose, Burgundy, Plum, Deep Teal, Slate, Midnight Navy,
   Forest, Antique Bronze, Espresso, Steel Blue, Mauve…) with a soft scrim
-  instead of saturated pink/cyan/gold gradients. GCash, Maya, BDO and BPI
-  wallets use provider-branded glass card art instead, with live wallet name,
-  balance and last-four overlaid so text stays crisp.
+  instead of saturated pink/cyan/gold gradients. Every provider in the
+  institution picker has its own branded glass card art, with the live wallet
+  name, balance and last-four overlaid so text stays crisp.
 
 **Layout & sidebar:** the desktop view mirrors the reference dashboard and the
 FaceTrack capstone sidebar — a fixed sidebar with a collapse toggle on its edge
 (icon rail) and `Ctrl/Cmd + B` shortcut, section labels (`Workspace`,
 `Preferences`), active-item indicator bar, profile/storage footer card, and a
 slim sticky top bar with breadcrumb, date, theme toggle, download, lock, a
-**New** quick-add button and a profile dropdown. On phones the sidebar becomes
-an off-canvas drawer with a blurred backdrop opened from the top-bar menu
-button; dialogs slide up as bottom sheets and every screen stays within the
-viewport width.
+**New** quick-add button and a profile dropdown. On phones and tablets the
+sidebar gives way to a fixed five-tab bottom navigation bar (Overview, Wallets,
+Transactions, Reminders, Settings) with safe-area padding, and dialogs slide
+up as bottom sheets; every screen stays within the viewport width. Settings
+uses a sticky section rail on desktop and a visible two-column section grid on
+phones, so no option is hidden off-screen.
 
 ## Data & sync (the short version)
 
@@ -180,10 +185,10 @@ viewport width.
   a managed service such as Supabase (or Firestore) behind the existing
   `BudgetProvider` / `src/storage/db.ts` layer. Full trade-offs, formats and a
   rough effort estimate are in [`DATA_AND_SYNC.md`](./DATA_AND_SYNC.md).
-- **Speed:** the production build is one ~531 KB JS bundle (~162 KB gzip) and
-  ~102 KB CSS (~16 KB gzip); the service worker precaches the app (~1.5 MB
-  including icons/fonts) so repeat opens are instant and offline, with no API
-  latency.
+- **Speed:** the production build is one ~548 KB JS bundle (~167 KB gzip) and
+  ~104 KB CSS (~16 KB gzip); the service worker precaches the app, fonts,
+  icons and all 22 card artworks (~1.8 MB) so repeat opens are instant and
+  offline, with no API latency.
 
 ## Project structure (web app)
 
