@@ -1,4 +1,4 @@
-import { Plus, Sparkles, Wallet as WalletIcon } from 'lucide-react';
+import { Plus, Wallet as WalletIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,7 @@ interface WalletsPageProps {
 }
 
 export function WalletsPage({ autoOpenAdd = false, onAutoOpenHandled }: WalletsPageProps) {
-  const { data, deleteWallet, loadSample } = useBudget();
+  const { data, deleteWallet } = useBudget();
   const { toast } = useToast();
   const { wallets, transactions, settings } = data;
 
@@ -85,28 +85,12 @@ export function WalletsPage({ autoOpenAdd = false, onAutoOpenHandled }: WalletsP
           className="py-14"
           icon={<WalletIcon aria-hidden />}
           title="No wallets yet"
-          description="Add your first wallet — a bank account, GCash, a credit card or cash on hand — or load a sample month to see how Bloom works."
+          description="Add your first wallet — a bank account, GCash, a credit card or cash on hand."
           action={
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={openAdd}>
-                <Plus aria-hidden />
-                Add wallet
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  loadSample();
-                  toast({
-                    title: 'Sample data loaded',
-                    description: 'Four wallets, a month of transactions and a handful of bills are ready.',
-                    tone: 'success',
-                  });
-                }}
-              >
-                <Sparkles aria-hidden />
-                Load sample data
-              </Button>
-            </div>
+            <Button onClick={openAdd}>
+              <Plus aria-hidden />
+              Add wallet
+            </Button>
           }
         />
       ) : (

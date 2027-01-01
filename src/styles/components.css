@@ -106,7 +106,7 @@
   }
 
   .safe-bottom {
-    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(0.5rem + var(--safe-bottom));
   }
 
   .ring-dot-grid {

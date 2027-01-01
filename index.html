@@ -16,6 +16,15 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <title>Bloom Budget — Personal Finance</title>
     <script>
+      // Native Android shell injects real status/nav bar insets here so edge-to-edge
+      // content never slides under the status bar. Browser/PWA falls back to env().
+      window.__bloomApplyInsets = function (top, bottom, left, right) {
+        var s = document.documentElement.style;
+        s.setProperty('--safe-top', Math.max(0, Number(top) || 0) + 'px');
+        s.setProperty('--safe-bottom', Math.max(0, Number(bottom) || 0) + 'px');
+        s.setProperty('--safe-left', Math.max(0, Number(left) || 0) + 'px');
+        s.setProperty('--safe-right', Math.max(0, Number(right) || 0) + 'px');
+      };
       // Apply the saved theme before first paint so there is no flash.
       (function () {
         try {
@@ -28,6 +37,9 @@
           document.documentElement.classList.toggle('dark', dark);
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute('content', dark ? '#0d0c10' : '#fcf8ff');
+          if (window.BloomNative && window.BloomNative.setLightStatusBars) {
+            window.BloomNative.setLightStatusBars(!dark);
+          }
         } catch (e) {}
       })();
     </script>

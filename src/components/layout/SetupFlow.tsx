@@ -110,7 +110,10 @@ export function SetupFlow({ onComplete }: SetupFlowProps) {
   };
 
   return (
-    <div className="app-bg relative min-h-dvh overflow-hidden">
+    <div
+      className="app-bg relative min-h-dvh overflow-hidden"
+      style={{ paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' }}
+    >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -right-40 -top-40 size-[520px] rounded-full bg-primary/10 blur-3xl"
@@ -120,7 +123,10 @@ export function SetupFlow({ onComplete }: SetupFlowProps) {
         className="pointer-events-none absolute -bottom-48 -left-24 size-[460px] rounded-full bg-violet/10 blur-3xl"
       />
 
-      <div className="relative mx-auto grid min-h-dvh w-full max-w-[1120px] items-center gap-8 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-14 lg:py-12">
+      <div
+        className="relative mx-auto grid min-h-dvh w-full max-w-[1120px] items-center gap-8 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-14 lg:py-12"
+        style={{ minHeight: 'calc(100dvh - var(--safe-top) - var(--safe-bottom))' }}
+      >
         {/* Brand / onboarding story ----------------------------------------- */}
         <div className="flex flex-col gap-6">
           <div className="flex items-center gap-2.5">

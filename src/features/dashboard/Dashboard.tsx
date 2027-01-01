@@ -22,7 +22,6 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { CashflowBars } from '@/components/ui/charts';
 import { EmptyState } from '@/components/ui/progress';
-import { useToast } from '@/components/ui/toast';
 import { categoryMeta } from '@/data/categories';
 import { reminderCategoryMeta } from '@/data/categories';
 import { reminderIcon } from '@/data/wallets';
@@ -64,8 +63,7 @@ interface DashboardProps {
 }
 
 export function Dashboard({ onNavigate }: DashboardProps) {
-  const { data, loadSample } = useBudget();
-  const { toast } = useToast();
+  const { data } = useBudget();
   const { wallets, transactions, reminders, settings } = data;
   const now = new Date();
 
@@ -196,7 +194,6 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                 </h2>
                 <p className="mt-1 max-w-[520px] text-xs leading-[1.55] text-muted-foreground">
                   Add your first wallet to see balances, spending and bill reminders come alive.
-                  New here? Load a sample month to explore every screen, then reset whenever you like.
                 </p>
               </div>
             </div>
@@ -204,19 +201,6 @@ export function Dashboard({ onNavigate }: DashboardProps) {
               <Button onClick={openAddWallet}>
                 <Plus aria-hidden />
                 Add wallet
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  loadSample();
-                  toast({
-                    title: 'Sample data loaded',
-                    description: 'Four wallets, a month of transactions and a handful of bills are ready to explore.',
-                    tone: 'success',
-                  });
-                }}
-              >
-                Load sample data
               </Button>
             </div>
           </div>

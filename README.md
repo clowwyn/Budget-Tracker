@@ -53,9 +53,11 @@ semantic tokens, ReUI-style components, Motion animations, self-hosted
 - **Settings** — profile name, Light / Dark / System theme, primary currency,
   local browser notifications for bills due within 2 days, 4-digit PIN lock
   (set/change/lock now; refreshing keeps the tab unlocked, while a new session
-  or 5 minutes of inactivity locks it again), data & storage summary,
-  **Export backup / Import backup** (accepts web backups and the mobile app's
-  export), load sample data, reset app, version & commit info.
+  or 5 minutes of inactivity locks it again) plus optional biometric unlock
+  (native fingerprint/face prompt on Android, platform WebAuthn/passkey on
+  supported browsers), data & storage summary, **Export backup / Import
+  backup** (accepts web backups and the mobile app's export), reset app,
+  version & commit info.
 - **First-run** — a two-step welcome (name + primary currency, then theme +
   optional PIN lock) with a feature tour on the side.
 - **PWA** — installable, offline after first load, auto-updating service

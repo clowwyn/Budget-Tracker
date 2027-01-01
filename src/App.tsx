@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { MotionConfig } from 'motion/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppShell, type QuickAction, type Route } from '@/components/layout/AppShell';
 import { BootSplash } from '@/components/layout/BootSplash';
 import { DownloadSheet } from '@/components/layout/DownloadSheet';
@@ -37,6 +37,24 @@ function AppGate() {
   const initialised = useRef(false);
   const themeSynced = useRef(false);
   const lastActiveRef = useRef(Date.now());
+
+  /** Reset window scroll immediately (before paint) when the active screen changes. */
+  const scrollToTop = useCallback(() => {
+    const root = document.documentElement;
+    const previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, 0);
+    root.scrollTop = 0;
+    document.body.scrollTop = 0;
+    root.style.scrollBehavior = previous;
+  }, []);
+
+  useLayoutEffect(() => {
+    if (entry === 'loading') return;
+    scrollToTop();
+    const frame = window.requestAnimationFrame(scrollToTop);
+    return () => window.cancelAnimationFrame(frame);
+  }, [entry, route, scrollToTop]);
 
   const lock = useCallback(() => {
     writeSessionUnlocked(false);
@@ -144,32 +162,30 @@ function AppGate() {
 
   const clearQuickAdd = useCallback(() => setQuickAdd(null), []);
 
-  const navigate = useCallback((next: Route) => {
-    setRoute(next);
-    try {
-      window.scrollTo({ top: 0 });
-    } catch {
-      // ignore
-    }
-  }, []);
+  const navigate = useCallback(
+    (next: Route) => {
+      setRoute(next);
+      scrollToTop();
+    },
+    [scrollToTop],
+  );
 
-  const handleQuickAdd = useCallback((action: QuickAction) => {
-    if (action === 'transaction') {
-      setRoute('transactions');
-      setQuickAdd('transaction');
-    } else if (action === 'wallet') {
-      setRoute('wallets');
-      setQuickAdd('wallet');
-    } else {
-      setRoute('reminders');
-      setQuickAdd('reminder');
-    }
-    try {
-      window.scrollTo({ top: 0 });
-    } catch {
-      // ignore
-    }
-  }, []);
+  const handleQuickAdd = useCallback(
+    (action: QuickAction) => {
+      if (action === 'transaction') {
+        setRoute('transactions');
+        setQuickAdd('transaction');
+      } else if (action === 'wallet') {
+        setRoute('wallets');
+        setQuickAdd('wallet');
+      } else {
+        setRoute('reminders');
+        setQuickAdd('reminder');
+      }
+      scrollToTop();
+    },
+    [scrollToTop],
+  );
 
   if (!ready || entry === 'loading') return <BootSplash />;
 

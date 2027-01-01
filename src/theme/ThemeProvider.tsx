@@ -50,6 +50,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.classList.toggle('dark', resolved === 'dark');
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0d0c10' : '#fcf8ff');
+    try {
+      // Keep Android status/navigation bar icons legible against the active theme.
+      window.BloomNative?.setLightStatusBars?.(resolved === 'light');
+    } catch {
+      // browser / PWA: no native bridge
+    }
   }, [resolved]);
 
   useEffect(() => {

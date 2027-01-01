@@ -211,6 +211,7 @@ export function AppShell({
       <aside
         id="app-sidebar"
         aria-label="Workspace navigation"
+        style={{ paddingTop: 'var(--safe-top)' }}
         className={cn(
           'sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-sidebar text-sidebar-foreground',
           'transition-[width] duration-300 ease-out lg:flex',
@@ -359,7 +360,11 @@ export function AppShell({
 
       {/* Main column --------------------------------------------------------- */}
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-        <header className="glass sticky top-0 z-40 flex h-14 items-center justify-between gap-3 border-b border-border/70 px-4 sm:px-6">
+        <header
+          className="glass sticky top-0 z-40 border-b border-border/70"
+          style={{ paddingTop: 'var(--safe-top)' }}
+        >
+          <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-xs">
               <span className="hidden font-medium text-muted-foreground sm:inline">Bloom</span>
@@ -493,16 +498,22 @@ export function AppShell({
               )}
             </div>
           </div>
+          </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1480px] flex-1 px-4 pb-[calc(92px+env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:px-8 lg:pb-12 lg:pt-6">
+        <main className="mx-auto w-full max-w-[1480px] flex-1 px-4 pb-[calc(92px+var(--safe-bottom))] pt-4 sm:px-6 lg:px-8 lg:pb-12 lg:pt-6">
           {children}
         </main>
 
         {/* Mobile bottom navigation ------------------------------------------ */}
         <nav
           aria-label="Primary navigation"
-          className="fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-background/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+          style={{
+            paddingBottom: 'var(--safe-bottom)',
+            paddingLeft: 'var(--safe-left)',
+            paddingRight: 'var(--safe-right)',
+          }}
+          className="fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-background/85 backdrop-blur-xl lg:hidden"
         >
           <div className="mx-auto grid h-16 max-w-xl grid-cols-5 px-1">
             {NAV_ITEMS.map((item) => {

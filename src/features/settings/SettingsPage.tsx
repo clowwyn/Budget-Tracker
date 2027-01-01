@@ -3,6 +3,7 @@ import {
   Check,
   Database,
   Download,
+  Fingerprint,
   Info,
   KeyRound,
   Lock,
@@ -37,6 +38,13 @@ import {
 } from '@/domain/backup';
 import type { CurrencyCode, ThemePreference } from '@/domain/types';
 import { PageHeader } from '@/features/shared/parts';
+import {
+  disableBiometrics,
+  enableBiometrics,
+  getBiometricSupport,
+  isBiometricEnabled,
+  type BiometricSupport,
+} from '@/lib/biometrics';
 import { isValidPin } from '@/lib/pin';
 import {
   notificationPermission,
@@ -96,7 +104,6 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
     setPin,
     verifyPin,
     importBackup,
-    loadSample,
     resetAll,
   } = useBudget();
   const { toast } = useToast();
@@ -110,9 +117,15 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
   const [pinMode, setPinMode] = useState<'set' | 'change'>('set');
   const [pendingImport, setPendingImport] = useState<ParsedBackup | null>(null);
   const [importFileName, setImportFileName] = useState('');
-  const [sampleConfirmOpen, setSampleConfirmOpen] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [importConfirmOpen, setImportConfirmOpen] = useState(false);
+  const [bioSupport, setBioSupport] = useState<BiometricSupport>({
+    supported: false,
+    label: 'biometrics',
+    native: false,
+  });
+  const [bioEnabled, setBioEnabled] = useState(() => isBiometricEnabled());
+  const [bioBusy, setBioBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const sizeKb = useMemo(() => dataSizeBytes(data) / 1024, [data]);
@@ -127,7 +140,18 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
     : '—';
   const initial = (settings.userName.trim()[0] ?? 'B').toUpperCase();
   const notificationsOn = settings.notificationsEnabled && permission === 'granted';
-  const hasRecords = wallets.length + transactions.length + reminders.length > 0;
+  const bioTitle = `${bioSupport.label.charAt(0).toUpperCase()}${bioSupport.label.slice(1)} unlock`;
+
+  useEffect(() => {
+    if (!hasPin) return;
+    let active = true;
+    void getBiometricSupport().then((support) => {
+      if (active) setBioSupport(support);
+    });
+    return () => {
+      active = false;
+    };
+  }, [hasPin]);
   const [activeSection, setActiveSection] = useState(SETTINGS_SECTIONS[0]!.id);
 
   useEffect(() => {
@@ -273,18 +297,37 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
     setImportConfirmOpen(false);
   };
 
-  const handleLoadSample = () => {
-    loadSample();
-    setSampleConfirmOpen(false);
-    toast({
-      title: 'Sample data loaded',
-      description: 'Four wallets, a month of transactions and a handful of bills are ready to explore.',
-      tone: 'success',
-    });
+  const handleBiometricToggle = async (next: boolean) => {
+    if (bioBusy) return;
+    if (!next) {
+      disableBiometrics();
+      setBioEnabled(false);
+      toast({ title: 'Biometric unlock turned off', tone: 'default' });
+      return;
+    }
+    setBioBusy(true);
+    const result = await enableBiometrics(settings.userName);
+    setBioBusy(false);
+    if (result.ok) {
+      setBioEnabled(true);
+      toast({
+        title: 'Biometric unlock enabled',
+        description: `Use ${bioSupport.label} on the lock screen next time Bloom asks for your PIN.`,
+        tone: 'success',
+      });
+    } else if (!result.cancelled) {
+      toast({
+        title: 'Could not enable biometrics',
+        description: 'Try again, or keep using your PIN.',
+        tone: 'error',
+      });
+    }
   };
 
   const handleReset = async () => {
     setResetConfirmOpen(false);
+    disableBiometrics();
+    setBioEnabled(false);
     await resetAll();
     toast({ title: 'Everything cleared', description: 'Start fresh whenever you are ready.', tone: 'default' });
   };
@@ -515,6 +558,33 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
               />
               {hasPin && (
                 <SettingRow
+                  icon={<Fingerprint aria-hidden />}
+                  title={bioSupport.supported ? bioTitle : 'Biometric unlock'}
+                  description={
+                    !hasPin
+                      ? 'Set a PIN lock first, then unlock with fingerprint or face instead of typing it.'
+                      : !bioSupport.supported
+                        ? 'Not available on this device or browser.'
+                        : bioEnabled
+                          ? `Use ${bioSupport.label} on the lock screen instead of typing your PIN.`
+                          : `Unlock Bloom with ${bioSupport.label} instead of typing your PIN.`
+                  }
+                  action={
+                    bioSupport.supported ? (
+                      <Switch
+                        checked={bioEnabled}
+                        onCheckedChange={(next) => void handleBiometricToggle(next)}
+                        disabled={bioBusy}
+                        aria-label="Biometric unlock"
+                      />
+                    ) : (
+                      <Badge variant="outline">Unavailable</Badge>
+                    )
+                  }
+                />
+              )}
+              {hasPin && (
+                <SettingRow
                   icon={<Lock aria-hidden />}
                   title="Lock this session"
                   description="Hide your balances behind the PIN screen right now."
@@ -564,16 +634,6 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
               <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
                 <Upload aria-hidden />
                 Import backup
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  if (hasRecords) setSampleConfirmOpen(true);
-                  else handleLoadSample();
-                }}
-              >
-                <Sparkles aria-hidden />
-                Load sample data
               </Button>
               <Button
                 variant="ghost"
@@ -696,16 +756,6 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
           ) : undefined
         }
         confirmLabel="Replace my data"
-        tone="destructive"
-      />
-
-      <ConfirmDialog
-        open={sampleConfirmOpen}
-        onClose={() => setSampleConfirmOpen(false)}
-        onConfirm={handleLoadSample}
-        title="Replace with sample data?"
-        description="This replaces your current wallets, transactions and reminders with a demo month. Export a backup first if you want to keep your real data."
-        confirmLabel="Load sample data"
         tone="destructive"
       />
 

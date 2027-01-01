@@ -86,7 +86,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         aria-live="polite"
         aria-atomic="false"
-        className="pointer-events-none fixed inset-x-3 bottom-[calc(80px+env(safe-area-inset-bottom))] z-[95] flex flex-col items-stretch gap-2 sm:inset-x-auto sm:right-4 sm:w-[370px] lg:bottom-5 lg:right-5"
+        className="pointer-events-none fixed inset-x-3 bottom-[calc(80px+var(--safe-bottom))] z-[95] flex flex-col items-stretch gap-2 sm:inset-x-auto sm:right-4 sm:w-[370px] lg:bottom-5 lg:right-5"
       >
         <AnimatePresence initial={false}>
           {items.map((item) => {
