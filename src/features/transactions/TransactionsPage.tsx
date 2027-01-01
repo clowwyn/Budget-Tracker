@@ -140,7 +140,10 @@ export function TransactionsPage({ autoOpenAdd = false, onAutoOpenHandled }: Tra
         actions={
           <>
             <MonthNav year={year} month={month} onChange={(y, m) => { setYear(y); setMonth(m); }} />
-            <Button onClick={() => openDialog('expense')}>
+            <Button
+              className="h-9 px-3 text-xs sm:h-10 sm:px-4 sm:text-[13.5px]"
+              onClick={() => openDialog('expense')}
+            >
               <Plus aria-hidden />
               Add transaction
             </Button>

@@ -91,6 +91,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         <AnimatePresence initial={false}>
           {items.map((item) => {
             const tone = item.tone ?? 'default';
+            const hasDescription = Boolean(item.description);
             return (
               <motion.div
                 key={item.id}
@@ -99,19 +100,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 8, scale: 0.97, transition: { duration: 0.15 } }}
                 transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                className="pop-surface pointer-events-auto flex items-start gap-2.5 rounded-2xl border border-border bg-popover px-3.5 py-3 text-popover-foreground"
+                className={cn(
+                  'pop-surface pointer-events-auto flex gap-2.5 rounded-2xl border border-border bg-popover px-3.5 py-2.5 text-popover-foreground',
+                  hasDescription ? 'items-start' : 'items-center',
+                )}
                 role="status"
               >
                 <span
                   className={cn(
-                    'mt-0.5 grid size-6 flex-none place-items-center rounded-lg border',
+                    'grid size-7 flex-none place-items-center rounded-full border',
                     TONE_STYLES[tone],
+                    hasDescription && 'mt-0.5',
                   )}
                 >
                   <ToneIcon tone={tone} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold leading-snug tracking-[-0.01em]">
+                  <p className="text-[13px] font-semibold leading-[1.35] tracking-[-0.01em]">
                     {item.title}
                   </p>
                   {item.description && (
@@ -124,7 +129,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => dismiss(item.id)}
                   aria-label="Dismiss notification"
-                  className="-mr-1 -mt-0.5 grid size-6 flex-none place-items-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
+                  className={cn(
+                    'grid size-6 flex-none place-items-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground',
+                    hasDescription ? '-mr-1 -mt-0.5' : '-mr-0.5',
+                  )}
                 >
                   <X className="size-3.5" aria-hidden />
                 </button>

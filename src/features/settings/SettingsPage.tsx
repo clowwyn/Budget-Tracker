@@ -15,9 +15,10 @@ import {
   Sparkles,
   Sun,
   Upload,
+  User,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -78,6 +79,15 @@ const THEME_OPTIONS: Array<{
   },
 ];
 
+const SETTINGS_SECTIONS: Array<{ id: string; label: string; icon: typeof Sun }> = [
+  { id: 'settings-profile', label: 'Profile', icon: User },
+  { id: 'settings-appearance', label: 'Appearance', icon: Sun },
+  { id: 'settings-notifications', label: 'Notifications', icon: Bell },
+  { id: 'settings-security', label: 'Security', icon: ShieldCheck },
+  { id: 'settings-data', label: 'Data & storage', icon: Database },
+  { id: 'settings-about', label: 'About', icon: Info },
+];
+
 export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
   const {
     data,
@@ -118,6 +128,32 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
   const initial = (settings.userName.trim()[0] ?? 'B').toUpperCase();
   const notificationsOn = settings.notificationsEnabled && permission === 'granted';
   const hasRecords = wallets.length + transactions.length + reminders.length > 0;
+  const [activeSection, setActiveSection] = useState(SETTINGS_SECTIONS[0]!.id);
+
+  useEffect(() => {
+    const onScroll = () => {
+      let current = SETTINGS_SECTIONS[0]!.id;
+      for (const section of SETTINGS_SECTIONS) {
+        const el = document.getElementById(section.id);
+        if (el && el.getBoundingClientRect().top <= 160) current = section.id;
+      }
+      setActiveSection(current);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const jumpToSection = (id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({
+      top: el.getBoundingClientRect().top + window.scrollY - 84,
+      behavior: reduced ? 'auto' : 'smooth',
+    });
+    setActiveSection(id);
+  };
 
   const changeTheme = (next: ThemePreference) => {
     setTheme(next);
@@ -275,85 +311,121 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
         }
       />
 
-      <div className="grid items-start gap-4 xl:grid-cols-2">
-        {/* Profile --------------------------------------------------------- */}
-        <Card className="p-5">
-          <div className="flex items-start gap-3.5">
-            <span className="brand-gradient grid size-12 flex-none place-items-center rounded-2xl text-[17px] font-semibold text-white shadow-[0_12px_24px_-16px_rgb(0_0_0/0.45)]">
-              {initial}
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate text-[15px] font-semibold tracking-[-0.015em] text-foreground">
-                    {settings.userName || 'Your profile'}
-                  </p>
-                  <p className="mt-0.5 text-[11.5px] text-muted-foreground">
-                    Local profile · created {joined}
-                  </p>
-                </div>
-                <Button variant="ghost" size="sm" onClick={openNameDialog}>
-                  <Pencil aria-hidden />
-                  Edit
-                </Button>
-              </div>
-              <div className="mt-4 grid grid-cols-3 gap-2">
-                <StatPill label="Wallets" value={String(wallets.length)} />
-                <StatPill label="Transactions" value={String(transactions.length)} />
-                <StatPill label="Reminders" value={String(reminders.length)} />
-              </div>
-            </div>
-          </div>
-        </Card>
-
-        {/* Appearance ------------------------------------------------------ */}
-        <Card className="p-5">
-          <SectionTitle icon={<Sun aria-hidden />} title="Appearance" />
-          <p className="mt-1 text-[11.5px] text-muted-foreground">
-            Light is Bloom's soft rose theme; Dark uses deep neutral surfaces with a muted
-            raspberry-and-violet accent.
-          </p>
-          <div className="mt-3.5 grid grid-cols-3 gap-2.5" role="group" aria-label="Theme">
-            {THEME_OPTIONS.map((option) => {
-              const Icon = option.icon;
-              const active = theme === option.value;
+      <div className="grid gap-6 lg:grid-cols-[216px_minmax(0,1fr)] lg:items-start">
+        {/* Section nav: sticky rail on desktop, scrollable chips on phones */}
+        <nav
+          aria-label="Settings sections"
+          className="no-scrollbar -mx-4 overflow-x-auto px-4 lg:sticky lg:top-20 lg:mx-0 lg:overflow-visible lg:px-0"
+        >
+          <div className="flex w-max gap-1 rounded-2xl border border-border/80 bg-card/60 p-1.5 lg:w-full lg:flex-col">
+            {SETTINGS_SECTIONS.map((section) => {
+              const Icon = section.icon;
+              const active = activeSection === section.id;
               return (
                 <button
-                  key={option.value}
+                  key={section.id}
                   type="button"
-                  aria-pressed={active}
-                  onClick={() => changeTheme(option.value)}
+                  aria-current={active ? 'true' : undefined}
+                  onClick={() => jumpToSection(section.id)}
                   className={cn(
-                    'flex flex-col gap-2 rounded-2xl border p-2.5 text-left transition-colors',
+                    'inline-flex h-9 flex-none items-center gap-2.5 rounded-xl px-3 text-[13px] font-medium transition-colors lg:w-full',
                     active
-                      ? 'border-primary/50 bg-primary/8'
-                      : 'border-border bg-background/40 hover:bg-foreground/[0.03]',
+                      ? 'bg-primary/12 text-foreground ring-1 ring-inset ring-primary/25'
+                      : 'text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
                   )}
                 >
-                  <span
-                    className="relative block h-14 overflow-hidden rounded-xl border border-black/10 dark:border-white/10"
-                    style={{ background: option.preview }}
-                    aria-hidden="true"
-                  >
-                    <span className="absolute left-2 top-2 h-2 w-9 rounded-full bg-primary" />
-                    <span className="absolute left-2 top-5.5 h-1.5 w-14 rounded-full bg-foreground/25" />
-                    <span className="absolute bottom-2 right-2 size-4 rounded-full bg-primary/60" />
-                  </span>
-                  <span className="flex items-center justify-between gap-1.5 px-0.5 text-xs font-medium text-foreground">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Icon className="size-3.5 text-muted-foreground" aria-hidden />
-                      {option.label}
-                    </span>
-                    {active && <Check className="size-3.5 text-primary-ink" aria-hidden />}
-                  </span>
+                  <Icon
+                    className={cn(
+                      'size-4 flex-none',
+                      active ? 'text-primary-ink' : 'text-muted-foreground',
+                    )}
+                    aria-hidden
+                  />
+                  {section.label}
                 </button>
               );
             })}
           </div>
+        </nav>
 
-          <div className="mt-5 border-t border-border/70 pt-4">
-            <div className="flex flex-col gap-3">
-              <div>
+        <div className="flex min-w-0 flex-col gap-4">
+          {/* Profile --------------------------------------------------------- */}
+          <Card id="settings-profile" className="scroll-mt-24 p-5">
+            <SectionTitle icon={<User aria-hidden />} title="Profile" />
+            <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-center gap-3.5">
+                <span className="brand-gradient grid size-12 flex-none place-items-center rounded-2xl text-[17px] font-semibold text-white shadow-[0_12px_24px_-16px_rgb(0_0_0/0.45)]">
+                  {initial}
+                </span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate text-[15px] font-semibold tracking-[-0.015em] text-foreground">
+                      {settings.userName || 'Your profile'}
+                    </p>
+                    <Badge variant="outline">Local profile</Badge>
+                  </div>
+                  <p className="mt-0.5 text-[11.5px] text-muted-foreground">Created {joined}</p>
+                </div>
+              </div>
+              <Button variant="secondary" size="sm" onClick={openNameDialog} className="self-start sm:self-auto">
+                <Pencil aria-hidden />
+                Edit name
+              </Button>
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-2.5">
+              <StatPill label="Wallets" value={String(wallets.length)} />
+              <StatPill label="Transactions" value={String(transactions.length)} />
+              <StatPill label="Reminders" value={String(reminders.length)} />
+            </div>
+          </Card>
+
+          {/* Appearance ------------------------------------------------------ */}
+          <Card id="settings-appearance" className="scroll-mt-24 p-5">
+            <SectionTitle icon={<Sun aria-hidden />} title="Appearance" />
+            <p className="mt-1 text-[11.5px] text-muted-foreground">
+              Light is Bloom's soft rose theme; Dark uses deep neutral surfaces with a muted
+              raspberry-and-violet accent.
+            </p>
+            <div className="mt-3.5 grid grid-cols-3 gap-2.5" role="group" aria-label="Theme">
+              {THEME_OPTIONS.map((option) => {
+                const Icon = option.icon;
+                const active = theme === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => changeTheme(option.value)}
+                    className={cn(
+                      'flex flex-col gap-2 rounded-2xl border p-2.5 text-left transition-colors',
+                      active
+                        ? 'border-primary/50 bg-primary/8'
+                        : 'border-border bg-background/40 hover:bg-foreground/[0.03]',
+                    )}
+                  >
+                    <span
+                      className="relative block h-14 overflow-hidden rounded-xl border border-black/10 dark:border-white/10"
+                      style={{ background: option.preview }}
+                      aria-hidden="true"
+                    >
+                      <span className="absolute left-2 top-2 h-2 w-9 rounded-full bg-primary" />
+                      <span className="absolute left-2 top-5.5 h-1.5 w-14 rounded-full bg-foreground/25" />
+                      <span className="absolute bottom-2 right-2 size-4 rounded-full bg-primary/60" />
+                    </span>
+                    <span className="flex items-center justify-between gap-1.5 px-0.5 text-xs font-medium text-foreground">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Icon className="size-3.5 text-muted-foreground" aria-hidden />
+                        {option.label}
+                      </span>
+                      {active && <Check className="size-3.5 text-primary-ink" aria-hidden />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-5 flex flex-col gap-4 border-t border-border/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
                 <p className="text-[13px] font-medium text-foreground">Primary currency</p>
                 <p className="mt-0.5 text-[11.5px] text-muted-foreground">
                   Used for dashboard totals and formatting. Each wallet keeps its own currency.
@@ -361,7 +433,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
               </div>
               <SegmentedControl
                 aria-label="Primary currency"
-                className="w-full sm:max-w-[260px]"
+                className="w-full shrink-0 sm:w-[260px]"
                 value={settings.primaryCurrency}
                 options={SUPPORTED_CURRENCIES.map((code) => ({
                   value: code,
@@ -370,94 +442,96 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
                 onChange={(value) => updateSettings({ primaryCurrency: value as CurrencyCode })}
               />
             </div>
-          </div>
-        </Card>
+          </Card>
 
-        {/* Security -------------------------------------------------------- */}
-        <Card className="p-5">
-          <SectionTitle icon={<Lock aria-hidden />} title="Security" />
-          <div className="mt-3 flex flex-col divide-y divide-border/70">
-            <SettingRow
-              icon={<KeyRound aria-hidden />}
-              title="PIN lock"
-              description={
-                hasPin
-                  ? 'Asked in a new tab or after 5 minutes idle — refreshing keeps you unlocked.'
-                  : 'Add a 4-digit PIN to lock Bloom when it opens on a shared device.'
-              }
-              action={
-                <Button
-                  variant={hasPin ? 'secondary' : 'default'}
-                  size="sm"
-                  onClick={() => {
-                    setPinMode(hasPin ? 'change' : 'set');
-                    setPinOpen(true);
-                  }}
-                >
-                  {hasPin ? 'Change PIN' : 'Set up PIN'}
-                </Button>
-              }
-            />
-            {hasPin && (
+          {/* Notifications --------------------------------------------------- */}
+          <Card id="settings-notifications" className="scroll-mt-24 p-5">
+            <SectionTitle icon={<Bell aria-hidden />} title="Notifications" />
+            <p className="mt-1 text-[11.5px] text-muted-foreground">
+              Gentle browser nudges for bills that are due soon.
+            </p>
+            <div className="mt-3 flex flex-col divide-y divide-border/70">
               <SettingRow
-                icon={<Lock aria-hidden />}
-                title="Lock this session"
-                description="Hide your balances behind the PIN screen right now."
+                icon={<Bell aria-hidden />}
+                title="Bill reminders"
+                description={
+                  permission === 'denied'
+                    ? 'Blocked for this site. Allow notifications in your browser settings to switch this on.'
+                    : permission === 'unsupported'
+                      ? 'This browser does not support notifications.'
+                      : 'Get a browser notification when a bill is due today or within 2 days (while Bloom is open).'
+                }
                 action={
-                  <Button variant="secondary" size="sm" onClick={onLock}>
-                    Lock now
+                  <Switch
+                    checked={notificationsOn}
+                    onCheckedChange={(next) => void handleNotificationToggle(next)}
+                    disabled={permission === 'unsupported'}
+                    aria-label="Bill reminder notifications"
+                  />
+                }
+              />
+              <SettingRow
+                icon={<Sparkles aria-hidden />}
+                title="When we check"
+                description="Bloom checks your unpaid bills each time it opens and once after you add or change a reminder."
+                action={<Badge variant="outline">Local</Badge>}
+              />
+            </div>
+          </Card>
+
+          {/* Security -------------------------------------------------------- */}
+          <Card id="settings-security" className="scroll-mt-24 p-5">
+            <SectionTitle icon={<Lock aria-hidden />} title="Security" />
+            <p className="mt-1 text-[11.5px] text-muted-foreground">
+              A local PIN keeps your balances private on a shared device.
+            </p>
+            <div className="mt-3 flex flex-col divide-y divide-border/70">
+              <SettingRow
+                icon={<KeyRound aria-hidden />}
+                title="PIN lock"
+                description={
+                  hasPin
+                    ? 'Asked in a new tab or after 5 minutes idle — refreshing keeps you unlocked.'
+                    : 'Add a 4-digit PIN to lock Bloom when it opens on a shared device.'
+                }
+                action={
+                  <Button
+                    variant={hasPin ? 'secondary' : 'default'}
+                    size="sm"
+                    onClick={() => {
+                      setPinMode(hasPin ? 'change' : 'set');
+                      setPinOpen(true);
+                    }}
+                  >
+                    {hasPin ? 'Change PIN' : 'Set up PIN'}
                   </Button>
                 }
               />
-            )}
-            <SettingRow
-              icon={<ShieldCheck aria-hidden />}
-              title="Local-only privacy"
-              description="No account, no analytics and no server. Your PIN is stored as a salted hash on this device."
-              action={<Badge variant="success">Private</Badge>}
-            />
-          </div>
-        </Card>
-
-        {/* Notifications --------------------------------------------------- */}
-        <Card className="p-5">
-          <SectionTitle icon={<Bell aria-hidden />} title="Notifications" />
-          <div className="mt-3 flex flex-col divide-y divide-border/70">
-            <SettingRow
-              icon={<Bell aria-hidden />}
-              title="Bill reminders"
-              description={
-                permission === 'denied'
-                  ? 'Blocked for this site. Allow notifications in your browser settings to switch this on.'
-                  : permission === 'unsupported'
-                    ? 'This browser does not support notifications.'
-                    : 'Get a browser notification when a bill is due today or within 2 days (while Bloom is open).'
-              }
-              action={
-                <Switch
-                  checked={notificationsOn}
-                  onCheckedChange={(next) => void handleNotificationToggle(next)}
-                  disabled={permission === 'unsupported'}
-                  aria-label="Bill reminder notifications"
+              {hasPin && (
+                <SettingRow
+                  icon={<Lock aria-hidden />}
+                  title="Lock this session"
+                  description="Hide your balances behind the PIN screen right now."
+                  action={
+                    <Button variant="secondary" size="sm" onClick={onLock}>
+                      Lock now
+                    </Button>
+                  }
                 />
-              }
-            />
-            <SettingRow
-              icon={<Sparkles aria-hidden />}
-              title="Tip"
-              description="Bloom checks your unpaid bills each time it opens and once after you add or change a reminder."
-              action={<Badge variant="outline">Local</Badge>}
-            />
-          </div>
-        </Card>
-      </div>
+              )}
+              <SettingRow
+                icon={<ShieldCheck aria-hidden />}
+                title="Local-only privacy"
+                description="No account, no analytics and no server. Your PIN is stored as a salted hash on this device."
+                action={<Badge variant="success">Private</Badge>}
+              />
+            </div>
+          </Card>
 
-      {/* Data & storage ----------------------------------------------------- */}
-      <Card className="p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="max-w-[640px]">
+          {/* Data & storage --------------------------------------------------- */}
+          <Card id="settings-data" className="scroll-mt-24 p-5">
             <SectionTitle icon={<Database aria-hidden />} title="Data & storage" />
-            <p className="mt-2 text-[12.5px] leading-[1.6] text-muted-foreground">
+            <p className="mt-2 max-w-[660px] text-[12.5px] leading-[1.6] text-muted-foreground">
               Wallets, transactions and reminders are stored on this device in{' '}
               <span className="font-medium text-foreground">IndexedDB</span> (a local NoSQL document
               store) with a localStorage fallback. Nothing is uploaded, and Bloom works offline once
@@ -476,74 +550,73 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
               read it automatically. Export a backup and import it here (or on the phone) to move
               everything across. A backup never includes your PIN.
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:w-[300px] lg:flex-none">
-            <Button onClick={handleExport}>
-              <Download aria-hidden />
-              Export backup
-            </Button>
-            <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
-              <Upload aria-hidden />
-              Import backup
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                if (hasRecords) setSampleConfirmOpen(true);
-                else handleLoadSample();
-              }}
-            >
-              <Sparkles aria-hidden />
-              Load sample data
-            </Button>
-            <Button
-              variant="ghost"
-              className="text-destructive-ink hover:bg-destructive/10 hover:text-destructive-ink"
-              onClick={() => setResetConfirmOpen(true)}
-            >
-              <RotateCcw aria-hidden />
-              Reset app
-            </Button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/json,.json"
-              className="hidden"
-              onChange={(event) => void handleImportFile(event)}
-            />
-          </div>
-        </div>
-      </Card>
-
-      {/* About -------------------------------------------------------------- */}
-      <Card className="p-5">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
-            <span className="grid size-10 flex-none place-items-center rounded-2xl border border-border bg-secondary text-primary-ink">
-              <Info className="size-4" aria-hidden />
-            </span>
-            <div>
-              <p className="text-[14px] font-semibold tracking-[-0.015em] text-foreground">
-                Bloom Budget
-              </p>
-              <p className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">
-                Version {__APP_VERSION__} · commit {__COMMIT_HASH__} ({__COMMIT_NAME__})
-              </p>
-              <p className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">
-                Install it from your browser (Add to Home Screen) — it opens like an app and works
-                offline.
-              </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/70 pt-4">
+              <Button onClick={handleExport}>
+                <Download aria-hidden />
+                Export backup
+              </Button>
+              <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
+                <Upload aria-hidden />
+                Import backup
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  if (hasRecords) setSampleConfirmOpen(true);
+                  else handleLoadSample();
+                }}
+              >
+                <Sparkles aria-hidden />
+                Load sample data
+              </Button>
+              <Button
+                variant="ghost"
+                className="text-destructive-ink hover:bg-destructive/10 hover:text-destructive-ink sm:ml-auto"
+                onClick={() => setResetConfirmOpen(true)}
+              >
+                <RotateCcw aria-hidden />
+                Reset app
+              </Button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(event) => void handleImportFile(event)}
+              />
             </div>
-          </div>
-          {onOpenDownload && (
-            <Button variant="secondary" onClick={onOpenDownload} className="flex-none">
-              <Smartphone aria-hidden />
-              Get the Android app
-            </Button>
-          )}
+          </Card>
+
+          {/* About ------------------------------------------------------------ */}
+          <Card id="settings-about" className="scroll-mt-24 p-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <span className="grid size-10 flex-none place-items-center rounded-2xl border border-border bg-secondary text-primary-ink">
+                  <Info className="size-4" aria-hidden />
+                </span>
+                <div>
+                  <p className="text-[14px] font-semibold tracking-[-0.015em] text-foreground">
+                    Bloom Budget
+                  </p>
+                  <p className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">
+                    Version {__APP_VERSION__} · commit {__COMMIT_HASH__} ({__COMMIT_NAME__})
+                  </p>
+                  <p className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">
+                    Install it from your browser (Add to Home Screen) — it opens like an app and
+                    works offline.
+                  </p>
+                </div>
+              </div>
+              {onOpenDownload && (
+                <Button variant="secondary" onClick={onOpenDownload} className="flex-none self-start sm:self-auto">
+                  <Smartphone aria-hidden />
+                  Get the Android app
+                </Button>
+              )}
+            </div>
+          </Card>
         </div>
-      </Card>
+      </div>
 
       {/* Dialogs -------------------------------------------------------------- */}
       <Dialog

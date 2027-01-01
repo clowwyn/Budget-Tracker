@@ -25,7 +25,7 @@ export function MonthNav({ year, month, onChange, className }: MonthNavProps) {
   return (
     <div
       className={cn(
-        'inline-flex h-10 items-center gap-0.5 rounded-xl border border-border bg-card/80 p-1',
+        'inline-flex h-9 items-center gap-0.5 rounded-xl border border-border bg-card/80 p-1 sm:h-10',
         className,
       )}
     >
@@ -33,7 +33,7 @@ export function MonthNav({ year, month, onChange, className }: MonthNavProps) {
         type="button"
         aria-label="Previous month"
         onClick={() => step(-1)}
-        className="grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
+        className="grid size-7 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground sm:size-8"
       >
         <ChevronLeft className="size-4" aria-hidden />
       </button>
@@ -42,7 +42,7 @@ export function MonthNav({ year, month, onChange, className }: MonthNavProps) {
         title={isCurrent ? undefined : 'Jump to this month'}
         onClick={() => onChange(now.year, now.month)}
         className={cn(
-          'min-w-[118px] rounded-lg px-2 py-1.5 text-center text-xs font-medium tabular-nums text-foreground transition-colors',
+          'min-w-[90px] rounded-lg px-1.5 py-1 text-center text-[11.5px] font-medium tabular-nums text-foreground transition-colors sm:min-w-[118px] sm:px-2 sm:py-1.5 sm:text-xs',
           !isCurrent && 'hover:bg-foreground/[0.06]',
         )}
       >
@@ -52,7 +52,7 @@ export function MonthNav({ year, month, onChange, className }: MonthNavProps) {
         type="button"
         aria-label="Next month"
         onClick={() => step(1)}
-        className="grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
+        className="grid size-7 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground sm:size-8"
       >
         <ChevronRight className="size-4" aria-hidden />
       </button>

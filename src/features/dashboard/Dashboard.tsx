@@ -171,7 +171,10 @@ export function Dashboard({ onNavigate }: DashboardProps) {
         actions={
           <>
             <MonthNav year={year} month={month} onChange={(y, m) => { setYear(y); setMonth(m); }} />
-            <Button onClick={() => openTransaction('expense')}>
+            <Button
+              className="h-9 px-3 text-xs sm:h-10 sm:px-4 sm:text-[13.5px]"
+              onClick={() => openTransaction('expense')}
+            >
               <Plus aria-hidden />
               Add transaction
             </Button>

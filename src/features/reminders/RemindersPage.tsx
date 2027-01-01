@@ -182,7 +182,10 @@ export function RemindersPage({ autoOpenAdd = false, onAutoOpenHandled }: Remind
         actions={
           <>
             <MonthNav year={year} month={month} onChange={(y, m) => { setYear(y); setMonth(m); }} />
-            <Button onClick={openAdd}>
+            <Button
+              className="h-9 px-3 text-xs sm:h-10 sm:px-4 sm:text-[13.5px]"
+              onClick={openAdd}
+            >
               <Plus aria-hidden />
               Add reminder
             </Button>
