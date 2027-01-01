@@ -91,29 +91,36 @@ export interface WalletGradient {
   colors: string[];
 }
 
-/** Gradient presets from the mobile app (used by the wallet card picker). */
+/**
+ * Gradient presets from the mobile app, retuned for the web cards: deeper,
+ * lower-chroma tones so white card text stays calm and nothing glows neon in
+ * either theme (dusty rose, burgundy, plum, teal, slate, bronze…).
+ */
 export const WALLET_GRADIENTS: WalletGradient[] = [
-  { name: 'Rose Bloom', colors: ['#FF6B9D', '#C44569'] },
-  { name: 'Sunset Pink', colors: ['#FF8C94', '#FF4E6A'] },
-  { name: 'Purple Dream', colors: ['#A770EF', '#CF5BD3', '#FDB99B'] },
-  { name: 'Orange Burst', colors: ['#FF8C42', '#FF6F00'] },
-  { name: 'Deep Wine', colors: ['#C94B4B', '#4B134F'] },
-  { name: 'Midnight Blue', colors: ['#2C3E50', '#000000'] },
-  { name: 'Ocean Teal', colors: ['#00D2FF', '#3A7BD5'] },
-  { name: 'Royal Purple', colors: ['#7F00FF', '#E100FF'] },
-  { name: 'Emerald Green', colors: ['#56AB2F', '#A8E063'] },
-  { name: 'Gold Luxury', colors: ['#FFD700', '#FFA500'] },
-  { name: 'Cherry Blossom', colors: ['#FFB3D9', '#FF69B4'] },
-  { name: 'Arctic Blue', colors: ['#667EEA', '#764BA2'] },
+  { name: 'Dusty Rose', colors: ['#8F485D', '#5E2A3D'] },
+  { name: 'Burgundy', colors: ['#7A2E42', '#3D1622'] },
+  { name: 'Plum', colors: ['#5C3A68', '#2E2038'] },
+  { name: 'Deep Wine', colors: ['#6B3345', '#2C1626'] },
+  { name: 'Midnight Navy', colors: ['#2F3D59', '#171F30'] },
+  { name: 'Slate', colors: ['#3C4654', '#1E242D'] },
+  { name: 'Deep Teal', colors: ['#24505A', '#122A33'] },
+  { name: 'Forest', colors: ['#2F4A3C', '#16261E'] },
+  { name: 'Antique Bronze', colors: ['#7A5A32', '#3D2B16'] },
+  { name: 'Espresso', colors: ['#5A4033', '#2A1D17'] },
+  { name: 'Steel Blue', colors: ['#3F4D6B', '#232B3D'] },
+  { name: 'Mauve', colors: ['#6A4A56', '#35242C'] },
 ];
+
+export const DEFAULT_WALLET_GRADIENT = WALLET_GRADIENTS[0]!;
+export const DEFAULT_WALLET_COLOR = DEFAULT_WALLET_GRADIENT.colors[0]!;
 
 export function walletGradient(wallet: Pick<Wallet, 'gradient' | 'color'>): string[] {
   if (wallet.gradient && wallet.gradient.length > 0) return wallet.gradient;
-  return [wallet.color || '#FF6B9D', wallet.color || '#C44569'];
+  return [wallet.color || DEFAULT_WALLET_COLOR, wallet.color || DEFAULT_WALLET_GRADIENT.colors[1]!];
 }
 
 export function gradientToCss(colors: string[]): string {
-  const stops = colors.length > 0 ? colors : ['#FF6B9D', '#C44569'];
+  const stops = colors.length > 0 ? colors : DEFAULT_WALLET_GRADIENT.colors;
   return `linear-gradient(135deg, ${stops.join(', ')})`;
 }
 

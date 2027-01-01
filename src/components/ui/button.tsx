@@ -18,14 +18,14 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-primary text-primary-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.25),0_12px_26px_-14px_var(--primary)] hover:bg-primary/90',
+          'bg-primary text-primary-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.14)] hover:bg-primary/90',
         secondary: 'border-border bg-secondary text-secondary-foreground hover:bg-accent',
         outline: 'border-input bg-transparent text-foreground hover:bg-foreground/[0.06]',
         ghost: 'text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground',
         destructive:
           'bg-destructive text-destructive-foreground shadow-[inset_0_1px_0_oklch(1_0_0/0.22),0_12px_26px_-16px_var(--destructive)] hover:bg-destructive/90',
         success: 'bg-success text-success-foreground hover:bg-success/90',
-        link: 'h-auto rounded-none px-0 text-primary underline-offset-4 hover:underline',
+        link: 'h-auto rounded-none px-0 text-primary-ink underline-offset-4 hover:underline',
       },
       size: {
         sm: 'h-8 rounded-lg px-3 text-xs',

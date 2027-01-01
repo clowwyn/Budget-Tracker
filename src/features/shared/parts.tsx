@@ -161,7 +161,7 @@ export function PageHeader({
     <header className={cn('flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between', className)}>
       <div className="min-w-0">
         {eyebrow && (
-          <p className="mb-1 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-primary">
+          <p className="mb-1 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-primary-ink">
             {eyebrow}
           </p>
         )}

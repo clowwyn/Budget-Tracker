@@ -128,7 +128,7 @@ export function SetupFlow({ onComplete }: SetupFlowProps) {
               src={bloomMark}
               alt="Bloom Budget"
               draggable={false}
-              className="size-11 rounded-2xl shadow-[0_14px_30px_-14px_var(--primary)]"
+              className="size-11 rounded-2xl shadow-[0_14px_28px_-18px_rgb(0_0_0/0.45)]"
             />
             <div>
               <p className="text-[17px] font-semibold leading-none tracking-[-0.025em] text-foreground">
@@ -141,7 +141,7 @@ export function SetupFlow({ onComplete }: SetupFlowProps) {
           </div>
 
           <div>
-            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-primary">
+            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-primary-ink">
               Local-first · No account needed
             </p>
             <h1 className="mt-2 text-[34px] font-semibold leading-[1.04] tracking-[-0.04em] text-foreground sm:text-[46px]">
@@ -164,7 +164,7 @@ export function SetupFlow({ onComplete }: SetupFlowProps) {
                   transition={{ delay: 0.06 * index, type: 'spring', stiffness: 320, damping: 32 }}
                   className="flex items-start gap-3 rounded-2xl border border-border/80 bg-card/55 p-3 backdrop-blur-sm"
                 >
-                  <span className="grid size-8 flex-none place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
+                  <span className="grid size-8 flex-none place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary-ink">
                     <Icon className="size-4" aria-hidden />
                   </span>
                   <div className="min-w-0">
@@ -182,7 +182,7 @@ export function SetupFlow({ onComplete }: SetupFlowProps) {
         {/* Setup card -------------------------------------------------------- */}
         <Card className="w-full p-5 sm:p-7">
           <div className="flex items-center justify-between gap-3">
-            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-primary">
+            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-primary-ink">
               Step {step} of 2
             </p>
             <div className="flex items-center gap-1.5" aria-hidden="true">

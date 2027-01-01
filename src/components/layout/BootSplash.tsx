@@ -9,7 +9,7 @@ export function BootSplash() {
         src={bloomMark}
         alt=""
         draggable={false}
-        className="size-20 rounded-[24px] shadow-[0_26px_60px_-22px_var(--primary)]"
+        className="size-20 rounded-[24px] shadow-[0_24px_50px_-24px_rgb(0_0_0/0.6)]"
         initial={{ opacity: 0, scale: 0.88, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 320, damping: 24 }}

@@ -92,14 +92,32 @@ Copy-Item android\app\build\outputs\apk\debug\app-debug.apk public\downloads\Blo
 > Gradle 9.8.2 build also runs on JDK 21. Point `JAVA_HOME` at a compatible JDK
 > and set `ANDROID_HOME` (`C:\Android` here) before running Gradle.
 
-### Deploying
+### Deploying on Vercel
 
-`npm run build` outputs a fully static site in `dist/` (relative `base: './'`,
-so it works at a domain root or in a sub-folder). Upload `dist/` to any static
-host — Vercel, Netlify, Cloudflare Pages, GitHub Pages, Render Static Site, or
-your own nginx. There is **no backend, database or environment variable** to
-configure. `public/downloads/BloomBudget-android-debug.apk` ships with the build
-so the install sheet works in production as well.
+Bloom Budget is a **static Vite build with no backend**: `vercel.json` is
+already included, so importing the GitHub repo into Vercel needs no extra
+configuration.
+
+1. Push the repo to GitHub (already done on `main`).
+2. Vercel → **Add New… → Project** → import `clowwyn/Budget-Tracker`.
+3. Framework preset: **Vite** (detected); Build command `npm run build`;
+   Output directory `dist`; Node `>= 20.19` (from `engines`). No environment
+   variables, no server, no database add-ons.
+4. Deploy. Every push to `main` redeploys; `vercel.json` sets long-lived caching
+   for hashed assets and no-cache for `sw.js` / `manifest.webmanifest`.
+
+**Do you need a cloud database on Vercel? No.** All data is stored locally in
+the visitor's browser (IndexedDB with a `localStorage` fallback) — the Vercel
+deployment only serves static files, and the app works offline after the first
+visit. The trade-off is that each browser/device has its own data; use the
+built-in JSON export/import (or add optional Supabase/Firestore sync later) if
+you want the same ledger on multiple devices. See `DATA_AND_SYNC.md` for the
+full explanation and options.
+
+The same `dist/` folder also works on any other static host — Netlify,
+Cloudflare Pages, GitHub Pages, Render Static Site, nginx — since `base` is
+relative (`./`). `public/downloads/BloomBudget-android-debug.apk` ships with the
+build so the install sheet works in production as well.
 
 ## Design system
 
@@ -116,23 +134,31 @@ card numbers), copied from the One Impostor asset set.
 **Themes** (semantic tokens in `src/styles/theme.css`, mapped through Tailwind
 v4 `@theme inline`):
 
-- **Bloom Rose (light)** — `#fcf8ff`-like surfaces, white cards, deep rose
-  primary (`oklch(0.50 0.21 5)`), soft pink accents, green success. Matches the
-  Stitch mockups and the original mobile brand.
+- **Bloom Rose (light)** — `#fcf8ff`-like surfaces, white cards and a deep,
+  muted crimson-rose primary (`oklch(0.47 0.17 5)`). Matches the Stitch mockups
+  and the original mobile brand without the neon.
 - **Midnight Bloom (dark)** — the neutral graphite/near-black dashboard palette
   from the reference screenshot (background `oklch(0.145 0.004 285)`, cards
-  `oklch(0.185 0.005 285)`, fine white borders) lifted with a bright Bloom pink
-  primary (`oklch(0.76 0.175 358)`) and a violet secondary accent
-  (`oklch(0.72 0.16 292)` — the One Impostor hue), with the One Night crimson
-  reserved for destructive actions. Status colours follow the reference
-  dashboard: teal-green success, amber warning, red danger.
+  `oklch(0.185 0.005 285)`, fine white borders). Primary actions use a deep
+  raspberry fill (`oklch(0.56 0.135 358)`), while text, icons and active
+  navigation use a separate soft dusty-rose ink (`oklch(0.79 0.065 358)`) so
+  nothing reads as bright pink; violet (`oklch(0.64 0.115 295)`) is a quiet
+  secondary accent and a muted crimson handles destructive actions. Status
+  colours stay restrained: teal-green success, amber warning, soft red danger.
+- **Calm card gradients** — wallet cards use deeper, lower-chroma presets
+  (Dusty Rose, Burgundy, Plum, Deep Teal, Slate, Midnight Navy, Forest,
+  Antique Bronze, Espresso, Steel Blue, Mauve…) with a soft scrim instead of
+  saturated pink/cyan/gold gradients.
 
-**Layout:** the desktop view mirrors the reference dashboard — fixed left
-sidebar (brand, quick action, workspace nav with counts, local-first badge,
-profile card), slim sticky top bar with breadcrumb and utility icons, and a
-card grid. On phones the sidebar becomes a compact top bar + bottom tab bar
-(Overview · Wallets · Activity · Bills · Settings), dialogs slide up as bottom
-sheets and all screens stay within the viewport width.
+**Layout & sidebar:** the desktop view mirrors the reference dashboard and the
+FaceTrack capstone sidebar — a fixed sidebar with a collapse toggle on its edge
+(icon rail) and `Ctrl/Cmd + B` shortcut, section labels (`Workspace`,
+`Preferences`), active-item indicator bar, profile/storage footer card, and a
+slim sticky top bar with breadcrumb, date, theme toggle, download, lock, a
+**New** quick-add button and a profile dropdown. On phones the sidebar becomes
+an off-canvas drawer with a blurred backdrop opened from the top-bar menu
+button; dialogs slide up as bottom sheets and every screen stays within the
+viewport width.
 
 ## Data & sync (the short version)
 
@@ -149,8 +175,8 @@ sheets and all screens stay within the viewport width.
   a managed service such as Supabase (or Firestore) behind the existing
   `BudgetProvider` / `src/storage/db.ts` layer. Full trade-offs, formats and a
   rough effort estimate are in [`DATA_AND_SYNC.md`](./DATA_AND_SYNC.md).
-- **Speed:** the production build is one ~527 KB JS bundle (~161 KB gzip) and
-  ~100 KB CSS (~16 KB gzip); the service worker precaches the app (~1.5 MB
+- **Speed:** the production build is one ~531 KB JS bundle (~162 KB gzip) and
+  ~102 KB CSS (~16 KB gzip); the service worker precaches the app (~1.5 MB
   including icons/fonts) so repeat opens are instant and offline, with no API
   latency.
 
@@ -160,6 +186,7 @@ sheets and all screens stay within the viewport width.
 index.html                 Document shell + no-flash theme boot script
 vite.config.ts             Vite + React + Tailwind v4 + PWA (Workbox)
 vitest.config.ts           Node-environment unit tests
+vercel.json                Vercel static deploy config (build, output, cache headers)
 capacitor.config.ts        Android shell (com.bloom.budget, Bloom Budget)
 public/                    PWA + app icons, bloom-mark, downloads/ APK
 src/main.tsx               Entry: registers the service worker in production

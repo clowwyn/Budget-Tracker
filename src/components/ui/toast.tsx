@@ -37,7 +37,7 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 const TONE_STYLES: Record<ToastTone, string> = {
-  default: 'text-primary bg-primary/12 border-primary/20',
+  default: 'text-primary-ink bg-primary/12 border-primary/20',
   success: 'text-success-ink bg-success/14 border-success/25',
   warning: 'text-warning-ink bg-warning/14 border-warning/25',
   error: 'text-destructive-ink bg-destructive/14 border-destructive/25',

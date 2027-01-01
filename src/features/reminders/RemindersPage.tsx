@@ -247,7 +247,7 @@ export function RemindersPage({ autoOpenAdd = false, onAutoOpenHandled }: Remind
                   className={cn(
                     'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors',
                     active
-                      ? 'border-primary/45 bg-primary/14 text-primary'
+                      ? 'border-primary/45 bg-primary/14 text-primary-ink'
                       : 'border-border bg-card/70 text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
                   )}
                 >
@@ -355,7 +355,7 @@ export function RemindersPage({ autoOpenAdd = false, onAutoOpenHandled }: Remind
           />
           <Card className="p-4">
             <div className="flex items-start gap-2.5">
-              <span className="grid size-8 flex-none place-items-center rounded-xl border border-border bg-secondary text-primary">
+              <span className="grid size-8 flex-none place-items-center rounded-xl border border-border bg-secondary text-primary-ink">
                 <CalendarDays className="size-4" aria-hidden />
               </span>
               <div>
@@ -606,9 +606,9 @@ function ReminderCalendar({
                   className={cn(
                     'relative flex h-10 items-center justify-center rounded-xl text-xs font-medium tabular-nums transition-colors',
                     isSelected
-                      ? 'bg-primary text-primary-foreground shadow-[0_8px_18px_-10px_var(--primary)]'
+                      ? 'bg-primary text-primary-foreground shadow-[0_6px_14px_-8px_rgb(0_0_0/0.5)]'
                       : isToday
-                        ? 'bg-primary/10 text-primary ring-1 ring-inset ring-primary/50'
+                        ? 'bg-primary/10 text-primary-ink ring-1 ring-inset ring-primary/50'
                         : info
                           ? 'text-foreground hover:bg-foreground/[0.06]'
                           : 'cursor-default text-muted-foreground/55',

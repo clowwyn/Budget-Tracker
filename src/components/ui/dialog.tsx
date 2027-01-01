@@ -47,17 +47,31 @@ export function Dialog({
   const titleId = useId();
   const descriptionId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  // Keep the latest onClose without re-running the open/close effect: parents
+  // usually pass an inline callback, and re-running on every keystroke would
+  // steal focus from the field being typed in.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const focusTimer = window.setTimeout(() => closeRef.current?.focus({ preventScroll: true }), 60);
+    const focusTimer = window.setTimeout(() => {
+      // Only move focus into the dialog if nothing inside it is already focused
+      // (for example an input the user clicked or an auto-focused field).
+      const active = document.activeElement;
+      if (dialogRef.current && active && dialogRef.current.contains(active)) return;
+      closeRef.current?.focus({ preventScroll: true });
+    }, 60);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
-        onClose();
+        onCloseRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -65,9 +79,11 @@ export function Dialog({
       window.clearTimeout(focusTimer);
       window.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = previousOverflow;
-      previousFocus?.focus({ preventScroll: true });
+      if (previousFocus && document.contains(previousFocus)) {
+        previousFocus.focus({ preventScroll: true });
+      }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (typeof document === 'undefined') return null;
 
@@ -87,6 +103,7 @@ export function Dialog({
             transition={{ duration: 0.18 }}
           />
           <motion.div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
@@ -108,7 +125,7 @@ export function Dialog({
             />
             <div className="flex items-start gap-3 px-5 pb-4 pt-4 sm:px-6 sm:pt-5">
               {icon && (
-                <span className="mt-0.5 grid size-9 flex-none place-items-center rounded-xl border border-border bg-secondary text-primary">
+                <span className="mt-0.5 grid size-9 flex-none place-items-center rounded-xl border border-border bg-secondary text-primary-ink">
                   {icon}
                 </span>
               )}

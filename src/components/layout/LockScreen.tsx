@@ -91,7 +91,7 @@ export function LockScreen({ onUnlocked }: LockScreenProps) {
           src={bloomMark}
           alt=""
           draggable={false}
-          className="size-16 rounded-[20px] shadow-[0_20px_44px_-18px_var(--primary)]"
+          className="size-16 rounded-[20px] shadow-[0_20px_40px_-22px_rgb(0_0_0/0.6)]"
         />
         <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.03em] text-foreground">
           Welcome back, {name}

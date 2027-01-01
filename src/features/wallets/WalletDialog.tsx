@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react';
+import { Check, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,7 @@ import {
 import type { CurrencyCode, Wallet, WalletType } from '@/domain/types';
 import { SUPPORTED_CURRENCIES, currencySymbol, formatAmountInput, parseAmount } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { DEFAULT_WALLET_COLOR } from '@/data/wallets';
 import { useBudget } from '@/store/BudgetProvider';
 import { WalletCard } from './WalletCard';
 
@@ -87,7 +88,7 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
     balance: Number.isFinite(parsedBalance) ? parsedBalance : 0,
     type,
     institution: institution === 'Other' ? undefined : institution,
-    color: activeColors[0] ?? '#FF6B9D',
+    color: activeColors[0] ?? DEFAULT_WALLET_COLOR,
     gradient: activeColors,
     lastFour: /^\d{4}$/.test(lastFour) ? lastFour : wallet?.lastFour,
     currency,
@@ -112,7 +113,7 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
       balance,
       type,
       institution,
-      color: activeColors[0] ?? '#FF6B9D',
+      color: activeColors[0] ?? DEFAULT_WALLET_COLOR,
       gradient: activeColors,
       currency,
       lastFour: /^\d{4}$/.test(lastFour) ? lastFour : undefined,
@@ -201,7 +202,7 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
                     className={cn(
                       'h-8 rounded-lg border px-2.5 text-xs font-medium transition-colors',
                       active
-                        ? 'border-primary/40 bg-primary/14 text-primary'
+                        ? 'border-primary/40 bg-primary/14 text-primary-ink'
                         : 'border-border bg-background/40 text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
                     )}
                   >
@@ -240,7 +241,7 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
                     className={cn(
                       'h-8 rounded-lg border px-2.5 text-xs font-medium transition-colors',
                       active
-                        ? 'border-primary/40 bg-primary/14 text-primary'
+                        ? 'border-primary/40 bg-primary/14 text-primary-ink'
                         : 'border-border bg-background/40 text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
                     )}
                   >
@@ -324,8 +325,8 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
                     style={{ backgroundImage: gradientToCss(option.colors) }}
                   >
                     {active && (
-                      <span className="absolute inset-0 grid place-items-center text-[10px] font-bold text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.6)]">
-                        ✓
+                      <span className="absolute inset-0 grid place-items-center text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.6)]">
+                        <Check className="size-3.5" strokeWidth={3} aria-hidden />
                       </span>
                     )}
                   </button>

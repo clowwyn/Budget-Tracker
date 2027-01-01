@@ -55,6 +55,8 @@ import {
   Download,
   RotateCcw,
   Delete as DeleteIcon,
+  Check,
+  Save,
 } from 'lucide-react-native';
 
 interface Account {
@@ -1031,22 +1033,22 @@ export default function App() {
     {
       title: 'Welcome to Bloom Budget',
       description: 'Track your spending, manage multiple wallets, and take control of your finances.',
-      icon: '💰',
+      Icon: Wallet,
     },
     {
       title: 'Create Wallets',
       description: 'Add your bank accounts, credit cards, and digital wallets in one place.',
-      icon: '💳',
+      Icon: CreditCard,
     },
     {
       title: 'Track Transactions',
       description: 'Log expenses, income, and transfers between accounts with ease.',
-      icon: '📊',
+      Icon: Receipt,
     },
     {
       title: 'Choose Your Currency',
       description: 'Support for PHP, USD, and JPY. Each wallet can have its own currency.',
-      icon: '💱',
+      Icon: HandCoins,
     },
   ];
 
@@ -1191,6 +1193,7 @@ export default function App() {
 
   const renderOnboarding = () => {
     const currentOnboarding = onboardingScreens[onboardingStep];
+    const CurrentOnboardingIcon = currentOnboarding.Icon;
     const isLastStep = onboardingStep === onboardingScreens.length - 1;
 
     const handleNext = () => {
@@ -1224,7 +1227,9 @@ export default function App() {
               }
             ]}
           >
-            <Text style={styles.onboardingIcon}>{currentOnboarding.icon}</Text>
+            <View style={[styles.onboardingIconWrap, isDarkMode && styles.onboardingIconWrapDark]}>
+              <CurrentOnboardingIcon size={52} color={isDarkMode ? '#ff8fb0' : '#b80045'} strokeWidth={1.75} />
+            </View>
             <Text style={[styles.onboardingTitle, isDarkMode && styles.textDark]}>{currentOnboarding.title}</Text>
             <Text style={[styles.onboardingDescription, isDarkMode && styles.textSecondaryDark]}>
               {currentOnboarding.description}
@@ -1282,17 +1287,17 @@ export default function App() {
 
   const guideSteps = [
     {
-      icon: '➕',
+      Icon: Plus,
       title: 'Add Your First Wallet',
       description: 'Tap the pink + button at the bottom right to create a wallet or log transactions',
     },
     {
-      icon: '🌙',
+      Icon: Sun,
       title: 'Dark Mode',
       description: 'Toggle dark mode using the sun icon at the top right for comfortable viewing',
     },
     {
-      icon: '🧭',
+      Icon: LayoutDashboard,
       title: 'Navigate',
       description: 'Use the bottom navigation to switch between Dashboard, Wallets, Analytics, and Settings',
     },
@@ -1302,6 +1307,7 @@ export default function App() {
     if (!showGuide || guideStep >= guideSteps.length) return null;
     
     const currentGuide = guideSteps[guideStep];
+    const CurrentGuideIcon = currentGuide.Icon;
     
     return (
       <Modal visible={showGuide} animationType="fade" transparent>
@@ -1311,7 +1317,9 @@ export default function App() {
           
           {/* Guide content card - centered */}
           <View style={styles.guideContentCentered}>
-            <Text style={styles.guideIcon}>{currentGuide.icon}</Text>
+            <View style={styles.guideIconWrap}>
+              <CurrentGuideIcon size={44} color="#b80045" strokeWidth={1.75} />
+            </View>
             <Text style={styles.guideTitle}>{currentGuide.title}</Text>
             <Text style={styles.guideDescription}>{currentGuide.description}</Text>
             
@@ -2041,7 +2049,7 @@ export default function App() {
             <View style={styles.reminderSectionHeader}>
               <View style={styles.completedHeader}>
                 <View style={styles.completedIcon}>
-                  <Text style={styles.completedIconText}>✓</Text>
+                  <Check size={13} color="#006947" strokeWidth={3} />
                 </View>
                 <Text style={[styles.reminderSectionTitle, isDarkMode && styles.textDark]}>
                   Completed & Paid This Month ({paidReminders.length})
@@ -2105,7 +2113,7 @@ export default function App() {
               <View style={styles.profileStatusDot} />
             </View>
             <View>
-              <Text style={[styles.profileName, isDarkMode && styles.textDark]}>{userName} ✨</Text>
+              <Text style={[styles.profileName, isDarkMode && styles.textDark]}>{userName}</Text>
               <Text style={[styles.profileEmail, isDarkMode && styles.textMutedDark]}>Bloom Budget User</Text>
             </View>
           </View>
@@ -2331,7 +2339,7 @@ export default function App() {
                   </View>
                   {primaryCurrency === curr && (
                     <View style={styles.currencyCheck}>
-                      <Text style={styles.currencyCheckText}>✓</Text>
+                      <Check size={13} color="#ffffff" strokeWidth={3} />
                     </View>
                   )}
                 </TouchableOpacity>
@@ -2687,7 +2695,7 @@ export default function App() {
           </View>
           <View>
             <Text style={[styles.welcomeText, isDarkMode && styles.textDark]}>Welcome back</Text>
-            <Text style={[styles.nameText, isDarkMode && styles.textDark]}>{userName} ✨</Text>
+            <Text style={[styles.nameText, isDarkMode && styles.textDark]}>{userName}</Text>
           </View>
         </View>
         <View style={styles.headerRight}>
@@ -2952,7 +2960,7 @@ export default function App() {
                     />
                     {newWalletColor === colorOption.gradient[0] && (
                       <View style={styles.colorCheck}>
-                        <Text style={styles.colorCheckText}>✓</Text>
+                        <Check size={16} color="#ffffff" strokeWidth={3} />
                       </View>
                     )}
                   </TouchableOpacity>
@@ -3166,7 +3174,10 @@ export default function App() {
             </ScrollView>
 
             <TouchableOpacity activeOpacity={1} style={[styles.saveTransactionButton, isDarkMode && styles.saveTransactionButtonDark]} onPress={addTransaction}>
-              <Text style={styles.saveTransactionText}>💾 Save Transaction</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Save size={18} color="#fff" />
+                <Text style={styles.saveTransactionText}>Save Transaction</Text>
+              </View>
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
@@ -5698,6 +5709,18 @@ const styles = StyleSheet.create({
     fontSize: 80,
     marginBottom: 30,
   },
+  onboardingIconWrap: {
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    backgroundColor: '#ffe5ec',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 24,
+  },
+  onboardingIconWrapDark: {
+    backgroundColor: '#3d2a3a',
+  },
   onboardingTitle: {
     fontSize: 28,
     fontWeight: '700',
@@ -5857,6 +5880,15 @@ const styles = StyleSheet.create({
   },
   guideIcon: {
     fontSize: 64,
+    marginBottom: 16,
+  },
+  guideIconWrap: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    backgroundColor: '#ffe5ec',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 16,
   },
   guideSpotlightFab: {

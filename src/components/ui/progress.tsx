@@ -50,7 +50,7 @@ export function EmptyState({ icon, title, description, action, className }: Empt
         className,
       )}
     >
-      <span className="grid size-11 place-items-center rounded-2xl border border-border bg-secondary text-primary [&_svg]:size-5">
+      <span className="grid size-11 place-items-center rounded-2xl border border-border bg-secondary text-primary-ink [&_svg]:size-5">
         {icon}
       </span>
       <div className="space-y-1">

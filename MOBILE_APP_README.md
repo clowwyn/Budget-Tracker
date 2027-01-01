@@ -1,6 +1,6 @@
 # Bloom Budget - React Native Mobile App
 
-## 📱 This is the REAL Mobile App Version
+##  This is the REAL Mobile App Version
 
 Located in `/mobile-app/` directory - runs on iOS and Android devices.
 
@@ -45,22 +45,22 @@ npm run android
 
 ## Features
 
-✅ **Fully Native Mobile App**
+ **Fully Native Mobile App**
 - Runs on real iOS and Android devices
 - Native SQLite database (expo-sqlite)
 - Native navigation with gestures
 - Optimized for mobile performance
 - Touch-optimized UI
 
-✅ **Core Features**
+ **Core Features**
 - Multi-account management
-- Income & expense tracking  
+- Income & expense tracking
 - Transfers between accounts
 - Category system
 - Transaction history
 - Real-time balance updates
 
-✅ **Offline-First**
+ **Offline-First**
 - All data stored locally on device
 - No internet required
 - SQLite persistence
@@ -104,10 +104,10 @@ eas build --platform android
 
 ## vs Web App
 
-The `/app/` directory contains a web version (for reference).  
+The `/app/` directory contains a web version (for reference).
 **Use `/mobile-app/` for the actual mobile application.**
 
 ---
 
-**Status: 🚧 In Development**  
+**Status:  In Development**
 Building native mobile screens...

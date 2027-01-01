@@ -152,7 +152,7 @@ export function TransactionDialog({
   };
 
   const amountTone =
-    type === 'income' ? 'text-success-ink' : type === 'transfer' ? 'text-violet' : 'text-primary';
+    type === 'income' ? 'text-success-ink' : type === 'transfer' ? 'text-violet' : 'text-primary-ink';
 
   return (
     <Dialog

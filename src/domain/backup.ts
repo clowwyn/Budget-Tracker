@@ -154,7 +154,7 @@ function normalizeWallet(raw: unknown, index: number): Wallet | null {
   const currencyRaw = asString(raw.currency) as CurrencyCode | undefined;
   const currency =
     currencyRaw && SUPPORTED_CURRENCIES.includes(currencyRaw) ? currencyRaw : 'PHP';
-  const color = asString(raw.color) ?? '#FF6B9D';
+  const color = asString(raw.color) ?? '#8F485D';
   const gradient = Array.isArray(raw.gradient)
     ? raw.gradient.filter((stop): stop is string => typeof stop === 'string')
     : undefined;

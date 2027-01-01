@@ -75,6 +75,25 @@ Backups are yours to keep: save the file to cloud storage or send it to another
 device. **Clearing browser site data or app storage deletes local data**, so a
 recent export is the safety net.
 
+## Deploying on Vercel
+
+Vercel only serves the static `dist/` output — **it does not need a cloud
+database**. The repository includes a `vercel.json` (framework `vite`, build
+`npm run build`, output `dist`, plus cache headers for hashed assets, `sw.js`
+and the manifest), so importing the repo and clicking **Deploy** is enough. No
+environment variables or add-ons are required.
+
+What that means in practice:
+
+- Visitor data lives in **their browser's IndexedDB** (NoSQL documents) and works
+  offline; nothing is uploaded to Vercel or anywhere else.
+- **Each browser/device has its own ledger.** Website and phone app do not sync
+  automatically — use Export/Import backup to move data between them.
+- Clearing site data, using private windows, or switching devices starts from an
+  empty ledger, so remind people to keep a backup if the data matters.
+- You can add an optional cloud-sync service (Supabase, Firestore, PocketBase)
+  later for automatic cross-device sync; see the options below.
+
 ## If you later want automatic multi-device sync
 
 The app is structured so sync can be added without touching screens:

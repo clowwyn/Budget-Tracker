@@ -184,7 +184,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
           <div className="balance-glint pointer-events-none absolute inset-0" aria-hidden="true" />
           <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
-              <span className="grid size-10 flex-none place-items-center rounded-2xl border border-primary/25 bg-primary/12 text-primary">
+              <span className="grid size-10 flex-none place-items-center rounded-2xl border border-primary/25 bg-primary/12 text-primary-ink">
                 <Sparkles className="size-5" aria-hidden="true" />
               </span>
               <div>
@@ -298,7 +298,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
               </div>
               <div className="min-w-0 rounded-2xl border border-border bg-background/45 p-3 sm:p-3.5 dark:bg-black/15">
                 <div className="flex items-center gap-2">
-                  <span className="grid size-7 flex-none place-items-center rounded-lg border border-primary/25 bg-primary/12 text-primary">
+                  <span className="grid size-7 flex-none place-items-center rounded-lg border border-primary/25 bg-primary/12 text-primary-ink">
                     <ArrowUpRight className="size-3.5" aria-hidden />
                   </span>
                   <p className="truncate text-[11px] text-muted-foreground">Expenses · {monthShort}</p>
@@ -461,7 +461,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             <button
               type="button"
               onClick={() => onNavigate('reminders')}
-              className="inline-flex items-center gap-0.5 text-xs font-medium text-primary hover:underline"
+              className="inline-flex items-center gap-0.5 text-xs font-medium text-primary-ink hover:underline"
             >
               Reminders
               <ChevronRight className="size-3.5" aria-hidden />

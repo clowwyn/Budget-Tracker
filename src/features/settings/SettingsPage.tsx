@@ -279,7 +279,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
         {/* Profile --------------------------------------------------------- */}
         <Card className="p-5">
           <div className="flex items-start gap-3.5">
-            <span className="brand-gradient grid size-12 flex-none place-items-center rounded-2xl text-[17px] font-semibold text-white shadow-[0_12px_26px_-14px_var(--primary)]">
+            <span className="brand-gradient grid size-12 flex-none place-items-center rounded-2xl text-[17px] font-semibold text-white shadow-[0_12px_24px_-16px_rgb(0_0_0/0.45)]">
               {initial}
             </span>
             <div className="min-w-0 flex-1">
@@ -310,8 +310,8 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
         <Card className="p-5">
           <SectionTitle icon={<Sun aria-hidden />} title="Appearance" />
           <p className="mt-1 text-[11.5px] text-muted-foreground">
-            Light is Bloom's soft rose theme; Dark uses deep neutral surfaces with a pink-violet
-            accent.
+            Light is Bloom's soft rose theme; Dark uses deep neutral surfaces with a muted
+            raspberry-and-violet accent.
           </p>
           <div className="mt-3.5 grid grid-cols-3 gap-2.5" role="group" aria-label="Theme">
             {THEME_OPTIONS.map((option) => {
@@ -344,7 +344,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
                       <Icon className="size-3.5 text-muted-foreground" aria-hidden />
                       {option.label}
                     </span>
-                    {active && <Check className="size-3.5 text-primary" aria-hidden />}
+                    {active && <Check className="size-3.5 text-primary-ink" aria-hidden />}
                   </span>
                 </button>
               );
@@ -352,7 +352,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
           </div>
 
           <div className="mt-5 border-t border-border/70 pt-4">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3">
               <div>
                 <p className="text-[13px] font-medium text-foreground">Primary currency</p>
                 <p className="mt-0.5 text-[11.5px] text-muted-foreground">
@@ -361,7 +361,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
               </div>
               <SegmentedControl
                 aria-label="Primary currency"
-                className="sm:w-[210px]"
+                className="w-full sm:max-w-[260px]"
                 value={settings.primaryCurrency}
                 options={SUPPORTED_CURRENCIES.map((code) => ({
                   value: code,
@@ -520,7 +520,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
       <Card className="p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <span className="grid size-10 flex-none place-items-center rounded-2xl border border-border bg-secondary text-primary">
+            <span className="grid size-10 flex-none place-items-center rounded-2xl border border-border bg-secondary text-primary-ink">
               <Info className="size-4" aria-hidden />
             </span>
             <div>
@@ -646,7 +646,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
 function SectionTitle({ icon, title }: { icon: ReactNode; title: string }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="grid size-7 place-items-center rounded-lg border border-border bg-secondary text-primary [&_svg]:size-3.5">
+      <span className="grid size-7 place-items-center rounded-lg border border-border bg-secondary text-primary-ink [&_svg]:size-3.5">
         {icon}
       </span>
       <h2 className="text-[14px] font-semibold tracking-[-0.015em] text-foreground">{title}</h2>
@@ -680,7 +680,7 @@ function SettingRow({
 }) {
   return (
     <div className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-      <span className="grid size-9 flex-none place-items-center rounded-xl border border-border bg-secondary text-primary [&_svg]:size-4">
+      <span className="grid size-9 flex-none place-items-center rounded-xl border border-border bg-secondary text-primary-ink [&_svg]:size-4">
         {icon}
       </span>
       <div className="min-w-0 flex-1">

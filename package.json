@@ -4,6 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Bloom Budget — a local-first personal budget tracker for wallets, transactions and monthly bill reminders.",
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

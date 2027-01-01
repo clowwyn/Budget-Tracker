@@ -164,7 +164,7 @@ export function ReminderDialog({ open, onClose, initialDate }: ReminderDialogPro
                       className={cn(
                         'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors',
                         active
-                          ? 'border-primary/40 bg-primary/14 text-primary'
+                          ? 'border-primary/40 bg-primary/14 text-primary-ink'
                           : 'border-border bg-background/40 text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
                       )}
                     >
@@ -240,7 +240,7 @@ export function ReminderDialog({ open, onClose, initialDate }: ReminderDialogPro
                     className={cn(
                       'grid size-9 place-items-center rounded-xl border transition-colors',
                       active
-                        ? 'border-primary/45 bg-primary/14 text-primary'
+                        ? 'border-primary/45 bg-primary/14 text-primary-ink'
                         : 'border-border bg-background/40 text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
                     )}
                   >

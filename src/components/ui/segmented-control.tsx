@@ -91,7 +91,7 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              'relative inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium leading-none transition-colors duration-150',
+              'relative inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-xs font-medium leading-none transition-colors duration-150',
               checked ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -99,7 +99,7 @@ export function SegmentedControl<T extends string>({
               <motion.span
                 layoutId={`segmented-pill-${pillId}`}
                 aria-hidden="true"
-                className="absolute inset-0 rounded-lg bg-primary/16 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_38%,transparent)]"
+                className="absolute inset-0 rounded-lg bg-primary/14 ring-1 ring-inset ring-primary/35"
                 transition={iosSpring}
               />
             )}

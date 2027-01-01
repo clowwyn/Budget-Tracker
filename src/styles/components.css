@@ -25,7 +25,7 @@
   }
 
   .brand-text {
-    background-image: linear-gradient(120deg, var(--primary), var(--violet));
+    background-image: linear-gradient(120deg, var(--primary-ink), var(--violet));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -33,8 +33,8 @@
 
   .balance-glint {
     background:
-      radial-gradient(80% 120% at 100% 0%, oklch(0.76 0.175 358 / 0.22), transparent 58%),
-      radial-gradient(70% 100% at 0% 100%, oklch(0.72 0.16 292 / 0.16), transparent 60%);
+      radial-gradient(80% 120% at 100% 0%, color-mix(in oklab, var(--primary) 16%, transparent), transparent 58%),
+      radial-gradient(70% 100% at 0% 100%, color-mix(in oklab, var(--violet) 10%, transparent), transparent 60%);
   }
 
   .wallet-card {
@@ -53,9 +53,9 @@
     inset: 0;
     z-index: -1;
     background:
-      linear-gradient(180deg, rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.34)),
-      radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / 0.2), transparent 55%),
-      radial-gradient(90% 80% at 0% 100%, rgb(0 0 0 / 0.28), transparent 62%);
+      linear-gradient(180deg, rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.38)),
+      radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / 0.1), transparent 55%),
+      radial-gradient(90% 80% at 0% 100%, rgb(0 0 0 / 0.3), transparent 62%);
     pointer-events: none;
   }
 
@@ -64,7 +64,7 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    opacity: 0.16;
+    opacity: 0.1;
     background-image: radial-gradient(rgb(255 255 255 / 0.9) 0.6px, transparent 0.6px);
     background-size: 6px 6px;
     pointer-events: none;

@@ -1,4 +1,8 @@
 import {
+  DEFAULT_WALLET_COLOR,
+  DEFAULT_WALLET_GRADIENT,
+} from '@/data/wallets';
+import {
   addDays,
   addMonthsToDateKey,
   daysUntil,
@@ -90,7 +94,12 @@ function validateWalletInput(input: WalletInput): string | null {
 
 function buildWalletFields(input: WalletInput, fallbackLastFour?: string): Omit<Wallet, 'id'> {
   const colors =
-    input.gradient && input.gradient.length > 0 ? input.gradient : [input.color || '#FF6B9D', input.color || '#C44569'];
+    input.gradient && input.gradient.length > 0
+      ? input.gradient
+      : [
+          input.color || DEFAULT_WALLET_COLOR,
+          input.color || DEFAULT_WALLET_GRADIENT.colors[1]!,
+        ];
   const lastFour = /^\d{4}$/.test(input.lastFour ?? '')
     ? (input.lastFour as string)
     : /^\d{4}$/.test(fallbackLastFour ?? '')
@@ -101,7 +110,7 @@ function buildWalletFields(input: WalletInput, fallbackLastFour?: string): Omit<
     balance: roundMoney(input.balance),
     type: input.type,
     institution: input.institution?.trim() || undefined,
-    color: colors[0] ?? input.color ?? '#FF6B9D',
+    color: colors[0] ?? input.color ?? DEFAULT_WALLET_COLOR,
     gradient: colors,
     lastFour,
     currency: input.currency,
@@ -460,8 +469,8 @@ export function sampleData(now: Date = new Date()): Pick<BudgetData, 'wallets' |
       balance: 42850.5,
       type: 'bank',
       institution: 'BDO',
-      color: '#FF6B9D',
-      gradient: ['#FF6B9D', '#C44569'],
+      color: '#8F485D',
+      gradient: ['#8F485D', '#5E2A3D'],
       lastFour: '4821',
       currency: 'PHP',
       createdAt: created,
@@ -472,8 +481,8 @@ export function sampleData(now: Date = new Date()): Pick<BudgetData, 'wallets' |
       balance: 6240,
       type: 'wallet',
       institution: 'GCash',
-      color: '#00D2FF',
-      gradient: ['#00D2FF', '#3A7BD5'],
+      color: '#24505A',
+      gradient: ['#24505A', '#122A33'],
       lastFour: '8842',
       currency: 'PHP',
       createdAt: created,
@@ -484,8 +493,8 @@ export function sampleData(now: Date = new Date()): Pick<BudgetData, 'wallets' |
       balance: 1250,
       type: 'bank',
       institution: 'Wise',
-      color: '#A770EF',
-      gradient: ['#A770EF', '#CF5BD3', '#FDB99B'],
+      color: '#5C3A68',
+      gradient: ['#5C3A68', '#2E2038'],
       lastFour: '9014',
       currency: 'USD',
       createdAt: created,
@@ -496,8 +505,8 @@ export function sampleData(now: Date = new Date()): Pick<BudgetData, 'wallets' |
       balance: 3800,
       type: 'cash',
       institution: 'Cash',
-      color: '#FFD700',
-      gradient: ['#FFD700', '#FFA500'],
+      color: '#7A5A32',
+      gradient: ['#7A5A32', '#3D2B16'],
       currency: 'PHP',
       createdAt: created,
     },

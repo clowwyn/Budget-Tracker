@@ -34,7 +34,7 @@ export function Sparkline({ values, className, label }: SparklineProps) {
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-      className={cn('h-9 w-full overflow-visible text-primary', className)}
+      className={cn('h-9 w-full overflow-visible text-primary-ink', className)}
     >
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">

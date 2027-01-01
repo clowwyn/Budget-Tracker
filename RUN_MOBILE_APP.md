@@ -1,6 +1,6 @@
-# 📱 Run the Mobile App - Simple Instructions
+#  Run the Mobile App - Simple Instructions
 
-## ✅ No Backend Needed!
+##  No Backend Needed!
 
 This mobile app is **100% offline**:
 - All data stored on your phone (SQLite)
@@ -35,7 +35,7 @@ A QR code will appear in your terminal.
 - **iPhone:** Open Camera app → point at QR code
 - **Android:** Open Expo Go app → tap "Scan QR Code"
 
-### 4. App Opens on Your Phone! 🎉
+### 4. App Opens on Your Phone!
 
 The Bloom Budget app loads on your device.
 
@@ -43,10 +43,10 @@ The Bloom Budget app loads on your device.
 
 ## What You Can Do
 
-✅ **Create accounts** - Bank, Wallet, Cash
-✅ **Add balances** - Track your money  
-✅ **See total** - View all your money in one place
-✅ **Delete accounts** - Long press to delete
+ **Create accounts** - Bank, Wallet, Cash
+ **Add balances** - Track your money
+ **See total** - View all your money in one place
+ **Delete accounts** - Long press to delete
 
 **All data is stored locally on your phone!**
 
@@ -54,12 +54,12 @@ The Bloom Budget app loads on your device.
 
 ## Features
 
-- 💰 Total balance card
-- 🏦 Multiple account types (bank, wallet, cash)
-- 📱 Native mobile UI
-- 🔒 100% offline - no backend
-- 💾 SQLite database on device
-- 🎨 Bloom design theme
+-  Total balance card
+-  Multiple account types (bank, wallet, cash)
+-  Native mobile UI
+-  100% offline - no backend
+-  SQLite database on device
+-  Bloom design theme
 
 ---
 
