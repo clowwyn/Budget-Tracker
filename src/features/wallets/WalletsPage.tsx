@@ -130,7 +130,7 @@ export function WalletsPage({ autoOpenAdd = false, onAutoOpenHandled }: WalletsP
             </span>
           </Card>
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {wallets.map((wallet) => (
               <div key={wallet.id} className="flex flex-col gap-2">
                 <WalletCard

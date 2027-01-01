@@ -32,9 +32,11 @@ semantic tokens, ReUI-style components, Motion animations, self-hosted
   transactions and a spending-by-category breakdown. Month stepper for every
   stat.
 - **Wallets** — bank accounts, debit/credit cards, e-wallets and cash with
-  institution, live gradient card preview, 12 card gradients, currency (PHP /
-  USD / JPY) and last-four digits. Edit or delete any wallet; balances stay in
-  sync with transactions.
+  institution, live card preview, branded liquid-glass card art for GCash,
+  Maya, BDO and BPI (transparent PNG masters in `releases/cards/`) with 12
+  muted gradient fallbacks for other institutions, currency (PHP / USD / JPY)
+  and last-four digits. Edit or delete any wallet; balances stay in sync with
+  transactions.
 - **Transactions** — log expenses, income and transfers; category icon grid;
   wallet chips; transfers store both sides so deleting one restores both
   balances; search + type/wallet/category filters; monthly income / expense /
@@ -146,10 +148,12 @@ v4 `@theme inline`):
   nothing reads as bright pink; violet (`oklch(0.64 0.115 295)`) is a quiet
   secondary accent and a muted crimson handles destructive actions. Status
   colours stay restrained: teal-green success, amber warning, soft red danger.
-- **Calm card gradients** — wallet cards use deeper, lower-chroma presets
-  (Dusty Rose, Burgundy, Plum, Deep Teal, Slate, Midnight Navy, Forest,
-  Antique Bronze, Espresso, Steel Blue, Mauve…) with a soft scrim instead of
-  saturated pink/cyan/gold gradients.
+- **Calm card gradients** — fallback wallet cards use deeper, lower-chroma
+  presets (Dusty Rose, Burgundy, Plum, Deep Teal, Slate, Midnight Navy,
+  Forest, Antique Bronze, Espresso, Steel Blue, Mauve…) with a soft scrim
+  instead of saturated pink/cyan/gold gradients. GCash, Maya, BDO and BPI
+  wallets use provider-branded glass card art instead, with live wallet name,
+  balance and last-four overlaid so text stays crisp.
 
 **Layout & sidebar:** the desktop view mirrors the reference dashboard and the
 FaceTrack capstone sidebar — a fixed sidebar with a collapse toggle on its edge

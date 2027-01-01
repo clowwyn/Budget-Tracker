@@ -59,6 +59,15 @@
     pointer-events: none;
   }
 
+  /* Provider-branded art already carries its own glass lighting and corners. */
+  .wallet-card-art::before {
+    display: none;
+  }
+
+  .wallet-card-art::after {
+    background: linear-gradient(180deg, transparent 52%, rgb(0 0 0 / 0.26) 100%);
+  }
+
   .wallet-card::before {
     content: "";
     position: absolute;

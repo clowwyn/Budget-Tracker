@@ -1,4 +1,4 @@
-import { Check, Trash2 } from 'lucide-react';
+import { Check, CreditCard, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import {
   WALLET_GRADIENTS,
   WALLET_TYPES,
   gradientToCss,
+  walletCardArt,
   walletGradient,
 } from '@/data/wallets';
 import type { CurrencyCode, Wallet, WalletType } from '@/domain/types';
@@ -80,6 +81,8 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
     if (customColors) return customColors;
     return WALLET_GRADIENTS.find((item) => item.name === gradientName)?.colors ?? WALLET_GRADIENTS[0]!.colors;
   }, [customColors, gradientName]);
+
+  const providerArt = type === 'cash' ? undefined : walletCardArt(institution);
 
   const parsedBalance = parseAmount(balanceText === '' ? '0' : balanceText);
   const previewWallet: Wallet = {
@@ -297,43 +300,55 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
             </Field>
           )}
 
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-                Card style
-              </p>
-              <span className="text-[11px] text-muted-foreground">{gradientName}</span>
+          {providerArt ? (
+            <div className="flex items-start gap-2.5 rounded-xl border border-border bg-background/40 px-3.5 py-3 text-[11.5px] leading-[1.55] text-muted-foreground dark:bg-black/20">
+              <CreditCard className="mt-0.5 size-4 flex-none text-primary-ink" aria-hidden />
+              <span>
+                <span className="font-medium text-foreground">{institution} card art</span> is matched
+                automatically — the brand colour, glass lighting and logo change per provider while
+                the rest of the card stays identical. Choose another institution to use a custom
+                gradient.
+              </span>
             </div>
-            <div className="grid grid-cols-6 gap-2" role="group" aria-label="Card gradient">
-              {WALLET_GRADIENTS.map((option) => {
-                const active = option.name === gradientName && !customColors;
-                return (
-                  <button
-                    key={option.name}
-                    type="button"
-                    aria-label={option.name}
-                    aria-pressed={active}
-                    title={option.name}
-                    onClick={() => {
-                      setGradientName(option.name);
-                      setCustomColors(null);
-                    }}
-                    className={cn(
-                      'relative h-9 rounded-lg border border-black/10 transition-transform active:scale-95 dark:border-white/10',
-                      active && 'ring-2 ring-primary ring-offset-2 ring-offset-card',
-                    )}
-                    style={{ backgroundImage: gradientToCss(option.colors) }}
-                  >
-                    {active && (
-                      <span className="absolute inset-0 grid place-items-center text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.6)]">
-                        <Check className="size-3.5" strokeWidth={3} aria-hidden />
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+          ) : (
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+                  Card style
+                </p>
+                <span className="text-[11px] text-muted-foreground">{gradientName}</span>
+              </div>
+              <div className="grid grid-cols-6 gap-2" role="group" aria-label="Card gradient">
+                {WALLET_GRADIENTS.map((option) => {
+                  const active = option.name === gradientName && !customColors;
+                  return (
+                    <button
+                      key={option.name}
+                      type="button"
+                      aria-label={option.name}
+                      aria-pressed={active}
+                      title={option.name}
+                      onClick={() => {
+                        setGradientName(option.name);
+                        setCustomColors(null);
+                      }}
+                      className={cn(
+                        'relative h-9 rounded-lg border border-black/10 transition-transform active:scale-95 dark:border-white/10',
+                        active && 'ring-2 ring-primary ring-offset-2 ring-offset-card',
+                      )}
+                      style={{ backgroundImage: gradientToCss(option.colors) }}
+                    >
+                      {active && (
+                        <span className="absolute inset-0 grid place-items-center text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.6)]">
+                          <Check className="size-3.5" strokeWidth={3} aria-hidden />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
 
           {error && (
             <Alert tone="error" role="alert">

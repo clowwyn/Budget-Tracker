@@ -3,6 +3,7 @@ import chipImage from '@/assets/chip.png';
 import {
   WALLET_TYPE_LABEL,
   gradientToCss,
+  walletCardArt,
   walletGradient,
   walletTypeIcon,
 } from '@/data/wallets';
@@ -28,21 +29,39 @@ export function WalletCard({ wallet, onEdit, onDelete, preview = false, classNam
   const hasChip = wallet.type === 'bank' || wallet.type === 'debit' || wallet.type === 'credit';
   const typeLabel = WALLET_TYPE_LABEL[wallet.type];
   const institution = wallet.institution || typeLabel;
+  const art = wallet.type === 'cash' ? undefined : walletCardArt(wallet.institution);
 
   return (
     <div
       className={cn(
-        'wallet-card flex min-h-[172px] flex-col justify-between rounded-[22px] p-4 sm:p-[18px]',
+        'wallet-card flex aspect-[1.585/1] min-h-[172px] flex-col justify-between rounded-[22px] p-4 sm:p-[18px]',
+        art && 'wallet-card-art',
         className,
       )}
-      style={{ backgroundImage: gradientToCss(walletGradient(wallet)) }}
+      style={art ? undefined : { backgroundImage: gradientToCss(walletGradient(wallet)) }}
     >
+      {art && (
+        <img
+          src={art}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          className="pointer-events-none absolute inset-0 -z-10 size-full object-cover object-left"
+        />
+      )}
+
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
-          <Icon className="size-3.5 flex-none text-white/90" aria-hidden="true" />
-          <span className="truncate font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/90">
-            {institution}
-          </span>
+          {art ? (
+            <span className="sr-only">{institution}</span>
+          ) : (
+            <>
+              <Icon className="size-3.5 flex-none text-white/90" aria-hidden="true" />
+              <span className="truncate font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/90">
+                {institution}
+              </span>
+            </>
+          )}
         </div>
         <div className="flex flex-none items-center gap-1.5">
           {!preview && onEdit && (

@@ -18,6 +18,10 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
+import bdoCardArt from '@/assets/cards/bdo-card.webp';
+import bpiCardArt from '@/assets/cards/bpi-card.webp';
+import gcashCardArt from '@/assets/cards/gcash-card.webp';
+import mayaCardArt from '@/assets/cards/maya-card.webp';
 import type { Wallet, WalletType } from '@/domain/types';
 
 export const INSTITUTIONS = [
@@ -113,6 +117,24 @@ export const WALLET_GRADIENTS: WalletGradient[] = [
 
 export const DEFAULT_WALLET_GRADIENT = WALLET_GRADIENTS[0]!;
 export const DEFAULT_WALLET_COLOR = DEFAULT_WALLET_GRADIENT.colors[0]!;
+
+/**
+ * Provider-branded card art (transparent PNG masters live in releases/cards).
+ * Each provider changes only its brand colour and wordmark; the glass
+ * material, proportions and lighting are identical across the set. The live
+ * wallet name, balance and last four are overlaid by <WalletCard />.
+ */
+const PROVIDER_CARD_ART: Record<string, string> = {
+  gcash: gcashCardArt,
+  maya: mayaCardArt,
+  bdo: bdoCardArt,
+  bpi: bpiCardArt,
+};
+
+export function walletCardArt(institution?: string): string | undefined {
+  if (!institution) return undefined;
+  return PROVIDER_CARD_ART[institution.trim().toLowerCase()];
+}
 
 export function walletGradient(wallet: Pick<Wallet, 'gradient' | 'color'>): string[] {
   if (wallet.gradient && wallet.gradient.length > 0) return wallet.gradient;
