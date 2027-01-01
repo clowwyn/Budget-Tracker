@@ -92,6 +92,15 @@ Copy-Item android\app\build\outputs\apk\debug\app-debug.apk public\downloads\Blo
 > Gradle 9.8.2 build also runs on JDK 21. Point `JAVA_HOME` at a compatible JDK
 > and set `ANDROID_HOME` (`C:\Android` here) before running Gradle.
 
+### Deploying
+
+`npm run build` outputs a fully static site in `dist/` (relative `base: './'`,
+so it works at a domain root or in a sub-folder). Upload `dist/` to any static
+host — Vercel, Netlify, Cloudflare Pages, GitHub Pages, Render Static Site, or
+your own nginx. There is **no backend, database or environment variable** to
+configure. `public/downloads/BloomBudget-android-debug.apk` ships with the build
+so the install sheet works in production as well.
+
 ## Design system
 
 Built with the same primitives as the other two apps: `Button`, `Card`,
