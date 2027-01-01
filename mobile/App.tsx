@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, Pressable, ScrollView, TextInput, Alert, Modal, Image, Animated, KeyboardAvoidingView, Platform } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, Pressable, ScrollView, TextInput, Alert, Modal, Image, Animated, KeyboardAvoidingView, Platform, Share } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Font from 'expo-font';
@@ -869,6 +869,30 @@ export default function App() {
       'Marked as paid',
       `${symbol}${formatAmount(reminder.amount)} was taken out of ${linkedAccount?.name || 'the linked wallet'} and added to your transactions.${balanceNote}${renewNote}`
     );
+  };
+
+  // Share a JSON backup that the Bloom Budget website can import
+  // (Settings -> Data & storage -> Import backup). The PIN is never included.
+  const exportBackup = async () => {
+    try {
+      const backup = {
+        app: 'bloom-budget',
+        kind: 'mobile-backup',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        '@bloom_user_name': userName,
+        primaryCurrency,
+        '@bloom_budget_accounts': accounts,
+        '@bloom_budget_transactions': transactions,
+        '@bloom_budget_reminders': reminders,
+      };
+      await Share.share({
+        title: 'Bloom Budget backup',
+        message: JSON.stringify(backup),
+      });
+    } catch (e) {
+      Alert.alert('Export failed', 'Could not open the share sheet. Please try again.');
+    }
   };
 
   const snoozeReminder = async (id: number) => {
@@ -2216,14 +2240,15 @@ export default function App() {
           
           <TouchableOpacity activeOpacity={0.7} 
             style={[styles.settingsRow, styles.settingsRowBorder, isDarkMode && styles.settingsRowBorderDark]}
+            onPress={exportBackup}
           >
             <View style={{ flex: 1 }}>
-              <Text style={[styles.settingsRowTitle, isDarkMode && styles.textDark]}>Export Transactions</Text>
-              <Text style={[styles.settingsRowSubtitle, isDarkMode && styles.textMutedDark]}>Financial audit files</Text>
+              <Text style={[styles.settingsRowTitle, isDarkMode && styles.textDark]}>Export Data Backup</Text>
+              <Text style={[styles.settingsRowSubtitle, isDarkMode && styles.textMutedDark]}>Share JSON · import it on the Bloom website</Text>
             </View>
             <View style={styles.settingsRowRight}>
               <View style={[styles.exportBadge, isDarkMode && styles.exportBadgeDark]}>
-                <Text style={[styles.exportBadgeText, isDarkMode && styles.textDark]}>CSV, PDF</Text>
+                <Text style={[styles.exportBadgeText, isDarkMode && styles.textDark]}>JSON</Text>
               </View>
               <Download size={20} color={isDarkMode ? "#7a6f73" : "#8f6f73"} />
             </View>

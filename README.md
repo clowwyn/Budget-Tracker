@@ -1,263 +1,217 @@
-# 🌸 Bloom Budget
+# Bloom Budget
 
-A beautiful, fast, and intuitive mobile budget tracking app built with React Native and Expo. Track your finances across multiple wallets with a delightful pink-themed UI.
+A calm, local-first personal budget tracker for **wallets, transactions and
+monthly bill reminders** — now as a polished website + installable PWA and
+Android app, alongside the original Expo phone app. Your data stays on your
+device: no account, no bank login, no server.
 
-## ✨ Features
+The web app uses the same stack and design language as **One Impostor** and
+**One Night**: Vite 8 + React 19 + TypeScript, Tailwind CSS v4 with shadcn/ui
+semantic tokens, ReUI-style components, Motion animations, self-hosted
+**Geist / Geist Mono** fonts, a Workbox PWA and a Capacitor Android shell.
 
-### 💰 Multi-Wallet Management
-- **Multiple Accounts**: Manage unlimited bank accounts, e-wallets, cash, and credit cards
-- **Custom Wallet Cards**: Each wallet displays with beautiful gradient designs
-- **Institution Support**: BDO, BPI, GCash, Maya, and more
-- **Multi-Currency**: Support for PHP (₱), USD ($), and JPY (¥)
-- **Real-time Balance**: See your total balance across all wallets at a glance
+## What's in the repository
 
-### 📊 Transaction Tracking
-- **Income & Expense Logging**: Track all your money movements
-- **Category Icons**: Visual categorization (Dining, Transport, Shopping, Bills, etc.)
-- **Transfer Between Wallets**: Move money between accounts seamlessly
-- **Transaction History**: View recent transactions with dates and amounts
-- **Quick Stats**: See total income vs expenses instantly
+| Path | What it is |
+| --- | --- |
+| `src/`, `index.html`, `vite.config.ts` | The new Bloom Budget web app (this is the main project) |
+| `android/`, `capacitor.config.ts` | Capacitor 9 Android shell for the web build |
+| `releases/BloomBudget-android-debug.apk` | Ready-to-sideload debug APK (checksum in `releases/SHA256SUMS.txt`) |
+| `public/downloads/` | Copy of the APK served by the website's download sheet |
+| `mobile/` | Original Expo React Native phone app (kept, now with JSON backup export) |
+| `stitch_pink_budget_tracker/`, `Login/`, `monthly_reminders/`, `settings/` | Original Stitch design references |
+| `budget_tracker_agent_system/` | Original product/architecture notes |
+| `DATA_AND_SYNC.md` | How storage works, phone↔web transfer, and the cloud-sync options |
+| `HOW_TO_RUN_MOBILE_APP.md`, `MOBILE_APP_README.md`, `PROJECT_STATUS.md` | Legacy mobile documentation |
 
-### 🔔 Smart Reminders & Notifications
-- **Bill Due Reminders**: Set up recurring payment reminders
-- **Dual Notifications**: 
-  - **Advance Notice**: Get notified 2 days before at 9:00 AM
-  - **Due Date Alert**: Get notified on the due date at 9:00 AM
-- **Snooze Functionality**: Postpone reminders for 3 days with one tap
-- **Auto-Renewal Tracking**: Mark bills as auto-renew
-- **Payment Status**: Mark reminders as paid to track commitments
-- **Category Filters**: Filter by subscriptions, utilities, rent, lifestyle
-- **Smart Hiding**: Snoozed reminders automatically hide until snooze expires
+## Features
 
-### 🔒 Security & Authentication
-- **4-Digit PIN**: Simple and secure PIN-based authentication
-- **Biometric Lock**: Face ID / Fingerprint support
-- **Auto-Lock**: Requires authentication when reopening app
-- **First-Time Setup**: Guided setup for new users (name → PIN → biometric)
-- **No Cloud Dependencies**: All data stored locally and privately
+- **Dashboard** — total balance per currency (no bogus cross-currency sums),
+  hide-balances button, monthly income / expenses with month-over-month change,
+  6-month cash-flow chart, bills due in the next 7 days, wallet cards, recent
+  transactions and a spending-by-category breakdown. Month stepper for every
+  stat.
+- **Wallets** — bank accounts, debit/credit cards, e-wallets and cash with
+  institution, live gradient card preview, 12 card gradients, currency (PHP /
+  USD / JPY) and last-four digits. Edit or delete any wallet; balances stay in
+  sync with transactions.
+- **Transactions** — log expenses, income and transfers; category icon grid;
+  wallet chips; transfers store both sides so deleting one restores both
+  balances; search + type/wallet/category filters; monthly income / expense /
+  net summary; friendly validation (no overspending a wallet unless it is a
+  credit card) and delete confirmation.
+- **Reminders** — recurring bills with due dates, categories, icons, paying
+  wallet and auto-renew. A month calendar marks unpaid / overdue / paid days;
+  tap a day to filter. Mark paid deducts the wallet, logs a Bills expense and
+  schedules next month (clamping 31st → 28th/29th); snooze 3 days; wake;
+  delete. Monthly commitments / paid / upcoming totals with a progress bar.
+- **Settings** — profile name, Light / Dark / System theme, primary currency,
+  local browser notifications for bills due within 2 days, 4-digit PIN lock
+  (set/change/lock now), data & storage summary, **Export backup / Import
+  backup** (accepts web backups and the mobile app's export), load sample data,
+  reset app, version & commit info.
+- **First-run** — a two-step welcome (name + primary currency, then theme +
+  optional PIN lock) with a feature tour on the side.
+- **PWA** — installable, offline after first load, auto-updating service
+  worker, maskable icons, Apple touch icon.
+- **Android app** — same web build bundled with Capacitor; works offline; web
+  download button opens the *Install on your phone* sheet (hidden inside the
+  native app).
 
-### 🎨 Beautiful Design
-- **Pink Theme**: Soft, modern pink gradient design (#FF6B9D)
-- **Dark Mode**: Easy on the eyes with automatic dark theme
-- **Smooth Animations**: Delightful micro-interactions throughout
-- **Custom Fonts**: Poppins font family for clean typography
-- **Responsive Cards**: Touch-optimized interface with haptic feedback
-- **Loading Skeletons**: Smooth loading states during app initialization
+## Run it
 
-### 🎯 User Experience
-- **Interactive Onboarding**: 4-screen introduction for new users
-- **Guided Tour**: In-app guide highlighting key features
-- **Quick Actions**: Tap stats pills to add transactions quickly
-- **Swipe Gestures**: Horizontal scrolling for wallet cards
-- **Keyboard Handling**: Smart keyboard avoidance and scroll support
-- **Settings Reset**: Triple-tap logo to reset app (for development)
-
----
-
-## 🚀 Performance
-
-### ⚡ Lightning Fast
-- **Instant Load**: App ready in under 1 second on modern devices
-- **No Network Calls**: Zero API dependencies = zero lag
-- **Local-First**: All data stored in AsyncStorage for instant access
-- **Optimized Rendering**: Efficient React Native component architecture
-- **60 FPS Animations**: Smooth Animated API for all transitions
-- **Small Bundle**: Minimal dependencies keep the APK under 50MB
-
-### 🔋 Battery Friendly
-- **No Background Sync**: Only scheduled notifications run in background
-- **Efficient Storage**: Minimal disk I/O with batched saves
-- **No Tracking**: Zero analytics or telemetry = zero battery drain
-
-### 📱 Offline-First
-- **100% Offline**: Works perfectly without internet connection
-- **Local Notifications**: All reminders scheduled locally
-- **No Auth Servers**: PIN and biometric handled on-device
-- **Data Privacy**: Your financial data never leaves your phone
-
----
-
-## 📦 Tech Stack
-
-- **Framework**: React Native with Expo SDK 52
-- **Language**: TypeScript
-- **Icons**: Lucide React Native
-- **Storage**: AsyncStorage
-- **Authentication**: Expo Local Authentication
-- **Notifications**: Expo Notifications
-- **Build**: EAS Build (Production APK)
-
----
-
-## 🛠️ Installation & Setup
-
-### Prerequisites
-- Node.js 18+ and npm/yarn
-- Expo CLI (`npm install -g expo-cli`)
-- For building: EAS CLI (`npm install -g eas-cli`)
-
-### Development Setup
+Requires Node 20.19+ (built on Node 24) and npm.
 
 ```bash
-# Clone the repository
-cd mobile
-
-# Install dependencies
 npm install
+npm run dev           # Vite dev server with HMR
+npm run build         # type-check + production build (dist/)
+npm run preview       # serve the production build
+npm run typecheck     # tsc --noEmit
+npm test              # Vitest: 41 tests for ledger, selectors, backups, formatting & PIN
+```
 
-# Start development server
-npm start
+Optional Android rebuild (JDK 21+ and the Android SDK are required):
 
-# Run on Android
-npm run android
+```bash
+npm run cap:sync      # build web + copy into android/
+npm run android:apk   # assemble android/app/build/outputs/apk/debug/app-debug.apk
+npm run android:open  # open in Android Studio
+```
 
-# Run on iOS
+After rebuilding the APK, copy it to the download locations and refresh the
+checksum:
+
+```powershell
+Copy-Item android\app\build\outputs\apk\debug\app-debug.apk releases\BloomBudget-android-debug.apk -Force
+Copy-Item android\app\build\outputs\apk\debug\app-debug.apk public\downloads\BloomBudget-android-debug.apk -Force
+"$((Get-FileHash releases\BloomBudget-android-debug.apk -Algorithm SHA256).Hash.ToLower())  BloomBudget-android-debug.apk" | Set-Content releases\SHA256SUMS.txt -Encoding ASCII
+```
+
+> The Android shell is configured for **JDK 24** on this machine; Capacitor 9's
+> Gradle 9.8.2 build also runs on JDK 21. Point `JAVA_HOME` at a compatible JDK
+> and set `ANDROID_HOME` (`C:\Android` here) before running Gradle.
+
+## Design system
+
+Built with the same primitives as the other two apps: `Button`, `Card`,
+`Badge`, `Input`/`Field`/`Select`, `Switch`, `SegmentedControl`, `Dialog`
+(bottom sheet on phones, centred dialog on desktop), `ConfirmDialog`, `Alert`,
+`Progress`, `EmptyState`, `Toast`, `Sparkline` and `CashflowBars` in
+`src/components/ui`, built on `class-variance-authority`, `clsx`,
+`tailwind-merge`, Lucide icons and Motion.
+
+**Fonts:** self-hosted **Geist** (UI) and **Geist Mono** (amounts, labels,
+card numbers), copied from the One Impostor asset set.
+
+**Themes** (semantic tokens in `src/styles/theme.css`, mapped through Tailwind
+v4 `@theme inline`):
+
+- **Bloom Rose (light)** — `#fcf8ff`-like surfaces, white cards, deep rose
+  primary (`oklch(0.50 0.21 5)`), soft pink accents, green success. Matches the
+  Stitch mockups and the original mobile brand.
+- **Midnight Bloom (dark)** — the neutral graphite/near-black dashboard palette
+  from the reference screenshot (background `oklch(0.145 0.004 285)`, cards
+  `oklch(0.185 0.005 285)`, fine white borders) lifted with a bright Bloom pink
+  primary (`oklch(0.76 0.175 358)`) and a violet secondary accent
+  (`oklch(0.72 0.16 292)` — the One Impostor hue), with the One Night crimson
+  reserved for destructive actions. Status colours follow the reference
+  dashboard: teal-green success, amber warning, red danger.
+
+**Layout:** the desktop view mirrors the reference dashboard — fixed left
+sidebar (brand, quick action, workspace nav with counts, local-first badge,
+profile card), slim sticky top bar with breadcrumb and utility icons, and a
+card grid. On phones the sidebar becomes a compact top bar + bottom tab bar
+(Overview · Wallets · Activity · Bills · Settings), dialogs slide up as bottom
+sheets and all screens stay within the viewport width.
+
+## Data & sync (the short version)
+
+- The web app stores four JSON documents in **IndexedDB** (`bloom-budget` →
+  `documents`): `wallets`, `transactions`, `reminders`, `settings`, with a
+  `localStorage` fallback. The phone app stores its own JSON documents in
+  **AsyncStorage**. Both are local "NoSQL" stores — nothing leaves the device.
+- **The website cannot read the phone's data automatically** (separate device
+  and storage sandbox). Use **Export Data Backup** in the mobile settings and
+  **Settings → Data & storage → Import backup** on the web. The web import also
+  accepts a raw AsyncStorage dump; PINs are never exported or imported.
+- **No database is deployed for this version.** The app is static, private and
+  offline-ready. If cross-device sync is wanted later, the recommended path is
+  a managed service such as Supabase (or Firestore) behind the existing
+  `BudgetProvider` / `src/storage/db.ts` layer. Full trade-offs, formats and a
+  rough effort estimate are in [`DATA_AND_SYNC.md`](./DATA_AND_SYNC.md).
+- **Speed:** the production build is one ~527 KB JS bundle (~161 KB gzip) and
+  ~100 KB CSS (~16 KB gzip); the service worker precaches the app (~1.5 MB
+  including icons/fonts) so repeat opens are instant and offline, with no API
+  latency.
+
+## Project structure (web app)
+
+```
+index.html                 Document shell + no-flash theme boot script
+vite.config.ts             Vite + React + Tailwind v4 + PWA (Workbox)
+vitest.config.ts           Node-environment unit tests
+capacitor.config.ts        Android shell (com.bloom.budget, Bloom Budget)
+public/                    PWA + app icons, bloom-mark, downloads/ APK
+src/main.tsx               Entry: registers the service worker in production
+src/App.tsx                Providers + boot/setup/lock/shell routing
+src/styles/                fonts.css, theme.css (tokens), base.css, components.css
+src/components/ui/         shadcn/ReUI-style primitives (see Design system)
+src/components/layout/     AppShell, SetupFlow, LockScreen, BootSplash, DownloadSheet
+src/features/dashboard/    Dashboard
+src/features/wallets/      WalletCard, WalletDialog, WalletsPage
+src/features/transactions/ TransactionDialog, TransactionsPage
+src/features/reminders/    ReminderDialog, RemindersPage (with calendar)
+src/features/settings/     SettingsPage (+ PIN dialog, import/export)
+src/features/shared/       PageHeader, MonthNav, CategoryTile, WalletTile…
+src/domain/                types, pure ledger, selectors, backup (+ 3 test files)
+src/storage/db.ts          IndexedDB document store with localStorage fallback
+src/store/BudgetProvider.tsx  React context: state, actions, persistence
+src/theme/ThemeProvider.tsx   light/dark/system theme (localStorage + class)
+src/data/                  categories, wallet gradients/institutions, icons
+src/lib/                   format, date, PIN hashing, motion, notifications, utils
+```
+
+### Domain rules worth knowing
+
+- Money is rounded to cents on every mutation (`roundMoney`); multi-currency
+  wallets show per-currency totals instead of adding ₱ + $ + ¥.
+- Expenses and transfers cannot exceed a non-credit wallet's balance; credit
+  cards may go negative. Transfers move both wallets atomically and store
+  `toAccountId` (an improvement over the phone app, which did not store the
+  destination and could not reverse it on delete).
+- Marking a reminder paid deducts the paying wallet, creates a `Bills` expense,
+  marks the reminder paid and — when auto-renew is on — schedules the next
+  month, advancing past any past-due dates until it lands in the future.
+- Deleting a reminder leaves past transactions alone. Deleting a wallet leaves
+  its transactions/reminders (they show "Deleted wallet").
+- The base web app has no floating point money storage beyond two-decimal
+  numbers; it is designed around PHP / USD / JPY like the original app.
+
+## Legacy Expo phone app (`mobile/`)
+
+The original React Native + Expo app still lives in `mobile/` and works on its
+own (AsyncStorage, local notifications, PIN/biometrics, same design). It now
+also has **Settings → Export Data Backup**, which shares a JSON backup the web
+app can import.
+
+```bash
+cd mobile
+npm install
+npm start        # Expo dev server
+npm run android  # Expo Go / emulator
 npm run ios
 ```
 
-### Building for Production
+See `MOBILE_APP_README.md`, `HOW_TO_RUN_MOBILE_APP.md` and `RUN_MOBILE_APP.md`
+for the original mobile notes (older docs may refer to `mobile-app/`; the
+folder is `mobile/`).
 
-```bash
-# Login to Expo
-eas login
+## Install on a phone
 
-# Configure build (first time only)
-eas build:configure
-
-# Build production APK
-eas build --profile production --platform android
-
-# Build for iOS
-eas build --profile production --platform ios
-```
-
----
-
-## 📱 Download
-
-### Android
-Download the latest APK from [Expo Builds](https://expo.dev/accounts/clowwyn/projects/bloom-budget/builds)
-
-### iOS
-Coming soon to TestFlight
-
----
-
-## 🎮 Usage Guide
-
-### First Time Setup
-1. Open app → Enter your full name
-2. Create a 4-digit PIN
-3. (Optional) Enable biometric authentication
-4. Complete onboarding tour
-
-### Adding a Wallet
-1. Tap "Add Wallet" on dashboard
-2. Enter wallet name and balance
-3. Select wallet type (Bank, E-wallet, Cash, Credit, Debit)
-4. Choose institution
-5. Pick a color (or use gradient presets)
-6. Tap "Add Wallet"
-
-### Logging Transactions
-1. Tap "Add Transaction" or tap Income/Expense pills
-2. Select type (Income, Expense, Transfer)
-3. Choose category and wallet
-4. Enter amount and description
-5. Tap "Add Transaction"
-
-### Setting Up Bill Reminders
-1. Go to Reminders tab
-2. Tap "Add Reminder"
-3. Enter bill details:
-   - Name (e.g., "Netflix Subscription")
-   - Amount
-   - Due date
-   - Category
-   - Payment account
-4. Enable auto-renew if applicable
-5. Choose icon
-6. Tap "Add Reminder"
-
-### Managing Notifications
-1. Go to Settings
-2. Toggle "Bill Due Notifications" on/off
-3. (Optional) Enable "Daily Log Reminder" for 8:30 PM reminders
-
----
-
-## 🔐 Privacy & Security
-
-- **Zero Data Collection**: No analytics, no tracking, no telemetry
-- **Local Storage Only**: All data stays on your device
-- **No Account Required**: No email, no password, no cloud sync
-- **Biometric Protection**: Optional Face ID / Fingerprint lock
-- **Open Source Ready**: Clean codebase for transparency
-
----
-
-## 🐛 Troubleshooting
-
-### Notifications Not Working
-1. Check Settings → Enable "Bill Due Notifications"
-2. Grant notification permissions in phone settings
-3. Ensure reminders have future due dates
-
-### Biometric Not Working
-1. Ensure your device has biometric hardware
-2. Check that biometric is enrolled in device settings
-3. Re-enable in app Settings
-
-### App Reset (Development)
-1. Triple-tap the Bloom Budget logo on dashboard
-2. Confirm reset
-3. App will clear all data and restart
-
----
-
-## 📄 License
-
-MIT License - Feel free to use, modify, and distribute
-
----
-
-## 🙏 Credits
-
-- **Icons**: Lucide Icons
-- **Fonts**: Poppins (Google Fonts)
-- **Design**: Custom pink gradient theme
-- **Built with**: Expo & React Native
-
----
-
-## 📞 Support
-
-For issues or feature requests:
-- Check existing documentation
-- Review code in `App.tsx`
-- Build issues: Check EAS Build logs
-
----
-
-## 🎯 Roadmap
-
-### Coming Soon
-- [ ] Export data to CSV
-- [ ] Budget goals and limits
-- [ ] Recurring transaction templates
-- [ ] Charts and analytics
-- [ ] Multiple currency wallets
-- [ ] Backup/Restore via QR code
-- [ ] Widget support
-
-### Future Considerations
-- [ ] Cloud sync (optional)
-- [ ] Shared wallets (family mode)
-- [ ] Receipt photo attachments
-- [ ] AI-powered categorization
-
----
-
-**Made with 💖 by developers who care about your privacy and your money**
-
-*Version 1.0.0 | Build 5*
+- **Android:** download `BloomBudget-android-debug.apk` from the website's
+  download button (`/downloads/BloomBudget-android-debug.apk`) or from
+  `releases/`, open it and allow *Install unknown apps*. It is debug-signed, so
+  Play Protect may ask you to confirm.
+- **iPhone / iPad:** open the site in Safari → Share → **Add to Home Screen**.
+- **Desktop:** use the install icon in Chrome/Edge's address bar.

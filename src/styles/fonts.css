@@ -1,0 +1,19 @@
+/*
+ * Geist & Geist Mono — the same self-hosted pairing used by the One Impostor
+ * and One Night web apps (shadcn/ui's default preset, recommended by ReUI).
+ */
+@font-face {
+  font-family: "Geist";
+  src: url("../assets/fonts/geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../assets/fonts/geist-mono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}

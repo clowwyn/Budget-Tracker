@@ -1,0 +1,143 @@
+/*
+ * Bloom Budget design tokens.
+ *
+ * shadcn/ui theming convention (semantic pairs, one --radius source of truth,
+ * Tailwind v4 @theme inline mapping) in two themes:
+ *   - Light: "Bloom Rose" — the soft pink mockups (#fcf8ff surfaces, deep rose).
+ *   - Dark: "Midnight Bloom" — the calm neutral near-black dashboard palette
+ *     (black/graphite surfaces, fine white borders) lifted with the pink →
+ *     violet accent from One Impostor and a crimson destructive from One Night.
+ */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace,
+    "Apple Color Emoji", "Segoe UI Emoji";
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-ink: var(--success-ink);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-ink: var(--warning-ink);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-destructive-ink: var(--destructive-ink);
+  --color-violet: var(--violet);
+  --color-mint: var(--mint);
+  --color-gold: var(--gold);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+
+  --radius-sm: calc(var(--radius) * 0.55);
+  --radius-md: calc(var(--radius) * 0.72);
+  --radius-lg: calc(var(--radius) * 0.9);
+  --radius-xl: var(--radius);
+  --radius-2xl: calc(var(--radius) * 1.35);
+  --radius-3xl: calc(var(--radius) * 1.7);
+  --radius-4xl: calc(var(--radius) * 2.1);
+}
+
+:root {
+  color-scheme: light;
+  --radius: 1rem;
+
+  --background: oklch(0.982 0.008 350);
+  --foreground: oklch(0.225 0.02 340);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.225 0.02 340);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.225 0.02 340);
+  --primary: oklch(0.5 0.21 5);
+  --primary-foreground: oklch(0.992 0.006 355);
+  --secondary: oklch(0.955 0.014 350);
+  --secondary-foreground: oklch(0.36 0.06 345);
+  --muted: oklch(0.955 0.012 350);
+  --muted-foreground: oklch(0.5 0.03 345);
+  --accent: oklch(0.947 0.028 350);
+  --accent-foreground: oklch(0.38 0.1 350);
+  --destructive: oklch(0.56 0.22 25);
+  --destructive-ink: oklch(0.52 0.21 25);
+  --destructive-foreground: oklch(0.99 0.01 30);
+  --success: oklch(0.54 0.13 162);
+  --success-ink: oklch(0.42 0.12 162);
+  --success-foreground: oklch(0.99 0.02 160);
+  --warning: oklch(0.72 0.15 70);
+  --warning-ink: oklch(0.48 0.12 66);
+  --warning-foreground: oklch(0.24 0.05 70);
+  --violet: oklch(0.55 0.2 300);
+  --mint: oklch(0.7 0.13 172);
+  --gold: oklch(0.73 0.13 82);
+  --border: oklch(0.9 0.022 345);
+  --input: oklch(0.89 0.022 345);
+  --ring: oklch(0.55 0.21 5 / 50%);
+  --sidebar: oklch(0.972 0.012 350);
+  --sidebar-foreground: oklch(0.26 0.03 340);
+
+  --glow-a: oklch(0.82 0.12 350 / 0.32);
+  --glow-b: oklch(0.82 0.1 300 / 0.2);
+  --card-sheen: oklch(1 0 0 / 0);
+  --shadow-card: 0 1px 2px oklch(0.3 0.05 345 / 0.04), 0 16px 40px -28px oklch(0.35 0.1 345 / 0.28);
+  --shadow-pop: 0 24px 70px -24px oklch(0.3 0.08 345 / 0.32), 0 2px 8px oklch(0.3 0.05 345 / 0.06);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: oklch(0.145 0.004 285);
+  --foreground: oklch(0.97 0.003 285);
+  --card: oklch(0.185 0.005 285);
+  --card-foreground: oklch(0.97 0.003 285);
+  --popover: oklch(0.205 0.006 285);
+  --popover-foreground: oklch(0.97 0.003 285);
+  --primary: oklch(0.76 0.175 358);
+  --primary-foreground: oklch(0.19 0.04 350);
+  --secondary: oklch(0.235 0.006 285);
+  --secondary-foreground: oklch(0.95 0.003 285);
+  --muted: oklch(0.225 0.006 285);
+  --muted-foreground: oklch(0.66 0.008 285);
+  --accent: oklch(0.265 0.014 340);
+  --accent-foreground: oklch(0.97 0.004 340);
+  --destructive: oklch(0.66 0.2 24);
+  --destructive-ink: oklch(0.74 0.18 24);
+  --destructive-foreground: oklch(0.98 0.01 24);
+  --success: oklch(0.76 0.145 162);
+  --success-ink: oklch(0.82 0.14 162);
+  --success-foreground: oklch(0.17 0.03 162);
+  --warning: oklch(0.81 0.15 80);
+  --warning-ink: oklch(0.84 0.14 80);
+  --warning-foreground: oklch(0.2 0.04 80);
+  --violet: oklch(0.72 0.16 292);
+  --mint: oklch(0.84 0.13 172);
+  --gold: oklch(0.86 0.12 80);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 13%);
+  --ring: oklch(0.76 0.175 358 / 55%);
+  --sidebar: oklch(0.165 0.005 285);
+  --sidebar-foreground: oklch(0.95 0.003 285);
+
+  --glow-a: oklch(0.5 0.19 350 / 0.2);
+  --glow-b: oklch(0.48 0.17 292 / 0.16);
+  --card-sheen: oklch(1 0 0 / 0.035);
+  --shadow-card: inset 0 1px 0 oklch(1 0 0 / 0.03), 0 20px 44px -32px #000;
+  --shadow-pop: 0 30px 80px -24px #000, 0 0 0 1px oklch(1 0 0 / 0.04);
+}
