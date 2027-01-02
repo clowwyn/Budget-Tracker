@@ -121,7 +121,7 @@ export function SetupFlow({ onComplete, onOpenDownload }: SetupFlowProps) {
       >
         {/* Brand / onboarding story ----------------------------------------- */}
         <div className="flex flex-col gap-6">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 lg:justify-start">
             <div className="flex items-center gap-2.5">
               <img
                 src={bloomMark}

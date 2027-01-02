@@ -147,7 +147,7 @@ export function AuthScreen({ onOpenDownload }: { onOpenDownload?: () => void }) 
         style={{ minHeight: 'calc(100dvh - var(--safe-top) - var(--safe-bottom))' }}
       >
         <div className="flex flex-col gap-6">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 lg:justify-start">
             <div className="flex items-center gap-2.5">
               <img
                 src={bloomMark}
