@@ -1,4 +1,4 @@
-import { Bell, ShieldCheck, Wallet } from 'lucide-react';
+import { Bell, Download, ShieldCheck, Wallet } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import bloomMark from '@/assets/bloom-mark.png';
@@ -29,10 +29,11 @@ const THEME_CHOICES: Array<{ value: ThemePreference; label: string; preview: str
 
 interface SetupFlowProps {
   onComplete: () => void;
+  onOpenDownload?: () => void;
 }
 
 /** First-run welcome: profile → look & optional PIN lock. */
-export function SetupFlow({ onComplete }: SetupFlowProps) {
+export function SetupFlow({ onComplete, onOpenDownload }: SetupFlowProps) {
   const { setupProfile, setPin: savePin } = useBudget();
   const { theme, setTheme } = useTheme();
 
@@ -107,21 +108,29 @@ export function SetupFlow({ onComplete }: SetupFlowProps) {
       >
         {/* Brand / onboarding story ----------------------------------------- */}
         <div className="flex flex-col gap-6">
-          <div className="flex items-center gap-2.5">
-            <img
-              src={bloomMark}
-              alt="Bloom Budget"
-              draggable={false}
-              className="size-11 rounded-2xl shadow-[0_14px_28px_-18px_rgb(0_0_0/0.45)]"
-            />
-            <div>
-              <p className="text-[17px] font-semibold leading-none tracking-[-0.025em] text-foreground">
-                Bloom Budget
-              </p>
-              <p className="mt-1 font-mono text-[9px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                Personal finance
-              </p>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <img
+                src={bloomMark}
+                alt="Bloom Budget"
+                draggable={false}
+                className="size-11 rounded-2xl shadow-[0_14px_28px_-18px_rgb(0_0_0/0.45)]"
+              />
+              <div>
+                <p className="text-[17px] font-semibold leading-none tracking-[-0.025em] text-foreground">
+                  Bloom Budget
+                </p>
+                <p className="mt-1 font-mono text-[9px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+                  Personal finance
+                </p>
+              </div>
             </div>
+            {onOpenDownload && (
+              <Button variant="secondary" size="sm" onClick={onOpenDownload} className="flex-none">
+                <Download aria-hidden />
+                Download app
+              </Button>
+            )}
           </div>
 
           <div>

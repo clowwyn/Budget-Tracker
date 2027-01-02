@@ -189,14 +189,21 @@ function AppGate() {
 
   if (!ready || entry === 'loading') return <BootSplash />;
 
+  const canDownload = !Capacitor.isNativePlatform();
+  const openDownload = canDownload ? () => setDownloadOpen(true) : undefined;
+
   if (entry === 'setup') {
     return (
-      <SetupFlow
-        onComplete={() => {
-          setRoute('dashboard');
-          unlock();
-        }}
-      />
+      <>
+        <SetupFlow
+          onOpenDownload={openDownload}
+          onComplete={() => {
+            setRoute('dashboard');
+            unlock();
+          }}
+        />
+        <DownloadSheet open={downloadOpen} onClose={() => setDownloadOpen(false)} />
+      </>
     );
   }
 
@@ -204,8 +211,6 @@ function AppGate() {
     return <LockScreen onUnlocked={unlock} />;
   }
 
-  const canDownload = !Capacitor.isNativePlatform();
-  const openDownload = canDownload ? () => setDownloadOpen(true) : undefined;
   const canLock = Boolean(data.settings.pinHash);
 
   return (
