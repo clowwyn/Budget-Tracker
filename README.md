@@ -102,25 +102,27 @@ Copy-Item android\app\build\outputs\apk\debug\app-debug.apk public\downloads\Blo
 
 ### Deploying on Vercel
 
-Bloom Budget is a **static Vite build with no backend**: `vercel.json` is
-already included, so importing the GitHub repo into Vercel needs no extra
-configuration.
+Bloom Budget is live on Vercel at **https://budget-tracker-nu-topaz.vercel.app**
+(project `budget-tracker`, connected to `clowwyn/Budget-Tracker`; every push to
+`main` redeploys automatically). The frontend is a static Vite build:
+`vercel.json` is already included, and `.vercelignore` keeps local Android/mobile
+workspaces out of the upload.
 
 1. Push the repo to GitHub (already done on `main`).
 2. Vercel → **Add New… → Project** → import `clowwyn/Budget-Tracker`.
 3. Framework preset: **Vite** (detected); Build command `npm run build`;
-   Output directory `dist`; Node `>= 20.19` (from `engines`). No environment
-   variables, no server, no database add-ons.
-4. Deploy. Every push to `main` redeploys; `vercel.json` sets long-lived caching
-   for hashed assets and no-cache for `sw.js` / `manifest.webmanifest`.
+   Output directory `dist`; Node `>= 20.19` (from `engines`).
+4. Deploy. `vercel.json` sets long-lived caching for hashed assets and no-cache
+   for `sw.js` / `manifest.webmanifest`.
 
-**Do you need a cloud database on Vercel? No.** All data is stored locally in
-the visitor's browser (IndexedDB with a `localStorage` fallback) — the Vercel
-deployment only serves static files, and the app works offline after the first
-visit. The trade-off is that each browser/device has its own data; use the
-built-in JSON export/import (or add optional Supabase/Firestore sync later) if
-you want the same ledger on multiple devices. See `DATA_AND_SYNC.md` for the
-full explanation and options.
+**Cloud database:** the static deployment still serves the local-first app, so
+no cloud env vars are required for the site to work. The Postgres/Supabase schema
+for accounts, cloud sync and bank connections is in `supabase/migrations/` (with
+setup notes in `supabase/README.md`) and has been applied to the `bloom`
+Supabase project (`kusntdpmtnccjhcjcmhb`). Wiring the frontend/API to it is the
+next backend step; bank aggregator secrets will live in Vercel server env vars,
+never in Vite client variables. See `DATA_AND_SYNC.md` for the local-first
+export/import flow.
 
 The same `dist/` folder also works on any other static host — Netlify,
 Cloudflare Pages, GitHub Pages, Render Static Site, nginx — since `base` is
