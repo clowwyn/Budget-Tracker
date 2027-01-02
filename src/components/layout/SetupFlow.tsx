@@ -1,9 +1,4 @@
-import {
-  ArrowLeftRight,
-  Bell,
-  ShieldCheck,
-  Wallet,
-} from 'lucide-react';
+import { Bell, ShieldCheck, Wallet } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import bloomMark from '@/assets/bloom-mark.png';
@@ -21,26 +16,9 @@ import { useBudget } from '@/store/BudgetProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const FEATURES = [
-  {
-    icon: Wallet,
-    title: 'Every wallet in one view',
-    text: 'Banks, e-wallets, cards and cash — each with its own gradient card and currency.',
-  },
-  {
-    icon: ArrowLeftRight,
-    title: 'Transactions that add up',
-    text: 'Income, spending and transfers automatically keep every balance in sync.',
-  },
-  {
-    icon: Bell,
-    title: 'Bills before they bite',
-    text: 'Recurring reminders, a calm calendar and one-tap “mark paid”.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Private by design',
-    text: 'Local-first storage, optional PIN lock and JSON backups you own.',
-  },
+  { icon: Wallet, title: 'Wallets' },
+  { icon: Bell, title: 'Bills' },
+  { icon: ShieldCheck, title: 'Private' },
 ];
 
 const THEME_CHOICES: Array<{ value: ThemePreference; label: string; preview: string }> = [
@@ -153,32 +131,24 @@ export function SetupFlow({ onComplete }: SetupFlowProps) {
             <h1 className="mt-2 text-[34px] font-semibold leading-[1.04] tracking-[-0.04em] text-foreground sm:text-[46px]">
               Money, in <span className="brand-text">full bloom.</span>
             </h1>
-            <p className="mt-3 max-w-[480px] text-[13.5px] leading-[1.6] text-muted-foreground">
-              A calm little home for your wallets, spending and monthly bills — private to this
-              device, quick to open, and lovely in both light and midnight themes.
+            <p className="mt-3 max-w-[420px] text-[13.5px] leading-[1.6] text-muted-foreground">
+              A calm, private budget tracker for your wallets and bills.
             </p>
           </div>
 
-          <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+          <ul className="flex flex-wrap gap-2">
             {FEATURES.map((feature, index) => {
               const Icon = feature.icon;
               return (
                 <motion.li
                   key={feature.title}
-                  initial={{ opacity: 0, y: 10 }}
+                  initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.06 * index, type: 'spring', stiffness: 320, damping: 32 }}
-                  className="flex items-start gap-3 rounded-2xl border border-border/80 bg-card/55 p-3 backdrop-blur-sm"
+                  transition={{ delay: 0.05 * index, type: 'spring', stiffness: 320, damping: 32 }}
+                  className="inline-flex items-center gap-2 rounded-xl border border-border/80 bg-card/55 px-3 py-2 text-xs font-medium text-secondary-foreground"
                 >
-                  <span className="grid size-8 flex-none place-items-center rounded-xl border border-primary/20 bg-primary/10 text-primary-ink">
-                    <Icon className="size-4" aria-hidden />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[12.5px] font-medium text-foreground">{feature.title}</p>
-                    <p className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">
-                      {feature.text}
-                    </p>
-                  </div>
+                  <Icon className="size-3.5 text-primary-ink" aria-hidden />
+                  {feature.title}
                 </motion.li>
               );
             })}
@@ -201,10 +171,10 @@ export function SetupFlow({ onComplete }: SetupFlowProps) {
             <div className="mt-4 flex flex-col gap-5">
               <div>
                 <h2 className="text-[21px] font-semibold tracking-[-0.03em] text-foreground">
-                  Let’s set up your ledger
+                  Let&apos;s get started
                 </h2>
                 <p className="mt-1 text-xs leading-[1.55] text-muted-foreground">
-                  Two quick choices and you are in. You can change everything later in Settings.
+                  Two quick steps and you are in.
                 </p>
               </div>
 
@@ -240,8 +210,7 @@ export function SetupFlow({ onComplete }: SetupFlowProps) {
                   onChange={(value) => setCurrency(value as CurrencyCode)}
                 />
                 <p className="text-[11px] leading-snug text-muted-foreground">
-                  Used for dashboard totals and formatting. Each wallet can still keep its own
-                  currency ({SUPPORTED_CURRENCIES.map((code) => CURRENCY_META[code].name).join(', ')}).
+                  Used for totals — each wallet can keep its own currency.
                 </p>
               </div>
 
@@ -255,7 +224,7 @@ export function SetupFlow({ onComplete }: SetupFlowProps) {
                 Continue
               </Button>
               <p className="text-center text-[11px] leading-snug text-muted-foreground">
-                Everything is stored locally in this browser. No email, no bank login.
+                Stored on this device. No email, no bank login.
               </p>
             </div>
           ) : (
@@ -265,7 +234,7 @@ export function SetupFlow({ onComplete }: SetupFlowProps) {
                   Make it yours
                 </h2>
                 <p className="mt-1 text-xs leading-[1.55] text-muted-foreground">
-                  Pick a look, and optionally add a 4-digit PIN lock for this device.
+                  Pick a look and, optionally, add a PIN.
                 </p>
               </div>
 
@@ -312,7 +281,7 @@ export function SetupFlow({ onComplete }: SetupFlowProps) {
                   <div>
                     <p className="text-[13px] font-medium text-foreground">Protect with a PIN</p>
                     <p className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">
-                      Optional 4-digit lock. Stored only as a salted hash on this device.
+                      Optional 4-digit lock on this device.
                     </p>
                   </div>
                   <Switch

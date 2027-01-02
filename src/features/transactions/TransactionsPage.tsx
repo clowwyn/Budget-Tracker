@@ -136,7 +136,7 @@ export function TransactionsPage({ autoOpenAdd = false, onAutoOpenHandled }: Tra
       <PageHeader
         eyebrow="Ledger"
         title="Transactions"
-        description="Every peso, dollar and yen that moved in and out of your wallets."
+        description="All money in and out of your wallets."
         actions={
           <>
             <MonthNav year={year} month={month} onChange={(y, m) => { setYear(y); setMonth(m); }} />
@@ -257,7 +257,7 @@ export function TransactionsPage({ autoOpenAdd = false, onAutoOpenHandled }: Tra
             <EmptyState
               icon={<Receipt aria-hidden />}
               title={`No transactions in ${formatMonthYear(year, month)}`}
-              description="Log an expense or income, or switch to another month to browse your history."
+              description="Log an expense or income, or switch months to browse history."
               action={
                 <Button size="sm" onClick={() => openDialog('expense')}>
                   <Plus aria-hidden />

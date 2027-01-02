@@ -1,6 +1,5 @@
 import {
   ArrowDownLeft,
-  ArrowLeftRight,
   ArrowRight,
   ArrowUpRight,
   Bell,
@@ -165,7 +164,6 @@ export function Dashboard({ onNavigate }: DashboardProps) {
       <PageHeader
         eyebrow={eyebrow}
         title={`${greeting}, ${firstName}`}
-        description="Here is how your money is moving this month."
         actions={
           <>
             <MonthNav year={year} month={month} onChange={(y, m) => { setYear(y); setMonth(m); }} />
@@ -190,10 +188,10 @@ export function Dashboard({ onNavigate }: DashboardProps) {
               </span>
               <div>
                 <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-foreground">
-                  Start your Bloom ledger
+                  Add your first wallet
                 </h2>
                 <p className="mt-1 max-w-[520px] text-xs leading-[1.55] text-muted-foreground">
-                  Add your first wallet to see balances, spending and bill reminders come alive.
+                  Start tracking balances, spending and bills.
                 </p>
               </div>
             </div>
@@ -305,25 +303,6 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                     : `${monthStats.expenseCount} entr${monthStats.expenseCount === 1 ? 'y' : 'ies'}`}
                 </p>
               </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" size="sm" onClick={() => openTransaction('expense')}>
-                <ArrowUpRight aria-hidden />
-                Log expense
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => openTransaction('income')}>
-                <ArrowDownLeft aria-hidden />
-                Log income
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => openTransaction('transfer')}>
-                <ArrowLeftRight aria-hidden />
-                Transfer
-              </Button>
-              <Button variant="outline" size="sm" onClick={openAddWallet}>
-                <Plus aria-hidden />
-                Add wallet
-              </Button>
             </div>
           </div>
         </Card>

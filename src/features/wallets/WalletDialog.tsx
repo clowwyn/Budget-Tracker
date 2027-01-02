@@ -175,8 +175,8 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
         title={wallet ? 'Edit wallet' : 'Add a wallet'}
         description={
           wallet
-            ? 'Update the nickname, balance, card style or currency.'
-            : 'Bank accounts, e-wallets, cards and cash — one card each.'
+            ? 'Update wallet details.'
+            : 'Add a bank, e-wallet, card or cash wallet.'
         }
         size="lg"
         footer={
@@ -214,7 +214,7 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
               <HandCoins className="mt-0.5 size-4 flex-none text-primary-ink" aria-hidden />
               <span>
                 <span className="font-medium text-foreground">Cash wallet</span> — no institution
-                needed. Cash wallets use their own built-in banknote card design.
+                needed.
               </span>
             </div>
           ) : (
@@ -292,7 +292,7 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
           </div>
 
           {showLastFour && (
-            <Field label="Card last four (optional)" hint="Leave blank and we will pick four digits for you.">
+            <Field label="Card last four (optional)" hint="Leave blank and we'll pick four digits.">
               <Input
                 value={lastFour}
                 onChange={(event) => setLastFour(event.target.value.replace(/\D/g, '').slice(0, 4))}
@@ -309,12 +309,9 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
             <div className="flex items-start gap-2.5 rounded-xl border border-border bg-background/40 px-3.5 py-3 text-[11.5px] leading-[1.55] text-muted-foreground dark:bg-black/20">
               <CreditCard className="mt-0.5 size-4 flex-none text-primary-ink" aria-hidden />
               <span>
-                <span className="font-medium text-foreground">
-                  {type === 'cash' ? 'Cash card art' : `${institution} card art`}
-                </span>{' '}
                 {type === 'cash'
-                  ? 'is matched automatically — no gradient needed.'
-                  : 'is matched automatically — the brand colour, glass lighting and logo change per provider while the rest of the card stays identical. Pick Other to use a custom gradient.'}
+                  ? 'Cash card design applied.'
+                  : `${institution} card art applied — pick Other for a custom gradient.`}
               </span>
             </div>
           ) : (
@@ -370,7 +367,7 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
         onClose={() => setConfirmDelete(false)}
         onConfirm={handleDelete}
         title={wallet ? `Delete ${wallet.name}?` : 'Delete wallet?'}
-        description="Transactions and reminders stay in your history, but this wallet disappears from your balances."
+        description="The wallet is removed from your balances. Transactions are kept."
         confirmLabel="Delete wallet"
       />
     </>

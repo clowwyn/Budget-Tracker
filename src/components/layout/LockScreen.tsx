@@ -244,7 +244,7 @@ export function LockScreen({ onUnlocked }: LockScreenProps) {
             </p>
           )}
           <p className="text-center text-[10.5px] leading-snug text-muted-foreground">
-            Use the keypad or your keyboard. Your PIN never leaves this device.
+            Your PIN stays on this device.
           </p>
         </Card>
 

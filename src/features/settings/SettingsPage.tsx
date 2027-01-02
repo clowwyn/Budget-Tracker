@@ -13,7 +13,6 @@ import {
   RotateCcw,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Sun,
   Upload,
   User,
@@ -343,7 +342,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
       <PageHeader
         eyebrow="Preferences"
         title="Settings"
-        description="Appearance, security and where your money data lives."
+        description="Preferences, security and data."
         actions={
           hasPin ? (
             <Button variant="secondary" onClick={onLock}>
@@ -432,8 +431,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
           <Card id="settings-appearance" className="scroll-mt-24 p-5">
             <SectionTitle icon={<Sun aria-hidden />} title="Appearance" />
             <p className="mt-1 text-[11.5px] text-muted-foreground">
-              Light is Bloom's soft rose theme; Dark uses deep neutral surfaces with a muted
-              raspberry-and-violet accent.
+              Choose how Bloom looks.
             </p>
             <div className="mt-3.5 grid grid-cols-3 gap-2.5" role="group" aria-label="Theme">
               {THEME_OPTIONS.map((option) => {
@@ -477,7 +475,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
               <div className="min-w-0">
                 <p className="text-[13px] font-medium text-foreground">Primary currency</p>
                 <p className="mt-0.5 text-[11.5px] text-muted-foreground">
-                  Used for dashboard totals and formatting. Each wallet keeps its own currency.
+                  Used for totals.
                 </p>
               </div>
               <SegmentedControl
@@ -497,7 +495,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
           <Card id="settings-notifications" className="scroll-mt-24 p-5">
             <SectionTitle icon={<Bell aria-hidden />} title="Notifications" />
             <p className="mt-1 text-[11.5px] text-muted-foreground">
-              Gentle browser nudges for bills that are due soon.
+              Nudges for bills that are due soon.
             </p>
             <div className="mt-3 flex flex-col divide-y divide-border/70">
               <SettingRow
@@ -505,10 +503,10 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
                 title="Bill reminders"
                 description={
                   permission === 'denied'
-                    ? 'Blocked for this site. Allow notifications in your browser settings to switch this on.'
+                    ? 'Blocked in browser settings.'
                     : permission === 'unsupported'
-                      ? 'This browser does not support notifications.'
-                      : 'Get a browser notification when a bill is due today or within 2 days (while Bloom is open).'
+                      ? 'Not supported in this browser.'
+                      : 'Notify me when a bill is due within 2 days.'
                 }
                 action={
                   <Switch
@@ -519,12 +517,6 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
                   />
                 }
               />
-              <SettingRow
-                icon={<Sparkles aria-hidden />}
-                title="When we check"
-                description="Bloom checks your unpaid bills each time it opens and once after you add or change a reminder."
-                action={<Badge variant="outline">Local</Badge>}
-              />
             </div>
           </Card>
 
@@ -532,7 +524,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
           <Card id="settings-security" className="scroll-mt-24 p-5">
             <SectionTitle icon={<Lock aria-hidden />} title="Security" />
             <p className="mt-1 text-[11.5px] text-muted-foreground">
-              A local PIN keeps your balances private on a shared device.
+              PIN and biometrics unlock.
             </p>
             <div className="mt-3 flex flex-col divide-y divide-border/70">
               <SettingRow
@@ -540,8 +532,8 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
                 title="PIN lock"
                 description={
                   hasPin
-                    ? 'Asked in a new tab or after 5 minutes idle — refreshing keeps you unlocked.'
-                    : 'Add a 4-digit PIN to lock Bloom when it opens on a shared device.'
+                    ? 'Needed for a new session or after 5 minutes idle.'
+                    : 'Add a 4-digit PIN to lock Bloom.'
                 }
                 action={
                   <Button
@@ -562,12 +554,10 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
                   title={bioSupport.supported ? bioTitle : 'Biometric unlock'}
                   description={
                     !hasPin
-                      ? 'Set a PIN lock first, then unlock with fingerprint or face instead of typing it.'
+                      ? 'Set a PIN first.'
                       : !bioSupport.supported
-                        ? 'Not available on this device or browser.'
-                        : bioEnabled
-                          ? `Use ${bioSupport.label} on the lock screen instead of typing your PIN.`
-                          : `Unlock Bloom with ${bioSupport.label} instead of typing your PIN.`
+                        ? 'Not available on this device.'
+                        : `Unlock with ${bioSupport.label} instead of your PIN.`
                   }
                   action={
                     bioSupport.supported ? (
@@ -587,7 +577,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
                 <SettingRow
                   icon={<Lock aria-hidden />}
                   title="Lock this session"
-                  description="Hide your balances behind the PIN screen right now."
+                  description="Requires your PIN or biometrics."
                   action={
                     <Button variant="secondary" size="sm" onClick={onLock}>
                       Lock now
@@ -598,7 +588,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
               <SettingRow
                 icon={<ShieldCheck aria-hidden />}
                 title="Local-only privacy"
-                description="No account, no analytics and no server. Your PIN is stored as a salted hash on this device."
+                description="No account, no analytics, no server."
                 action={<Badge variant="success">Private</Badge>}
               />
             </div>
@@ -608,10 +598,8 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
           <Card id="settings-data" className="scroll-mt-24 p-5">
             <SectionTitle icon={<Database aria-hidden />} title="Data & storage" />
             <p className="mt-2 max-w-[660px] text-[12.5px] leading-[1.6] text-muted-foreground">
-              Wallets, transactions and reminders are stored on this device in{' '}
-              <span className="font-medium text-foreground">IndexedDB</span> (a local NoSQL document
-              store) with a localStorage fallback. Nothing is uploaded, and Bloom works offline once
-              loaded.
+              Stored on this device — nothing is uploaded. Phone app data is separate; use a backup
+              to move it.
             </p>
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
               <Badge variant="primary">{storage ?? 'IndexedDB'}</Badge>
@@ -619,12 +607,6 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
               <Badge variant="outline">{wallets.length} wallets</Badge>
               <Badge variant="outline">{transactions.length} transactions</Badge>
               <Badge variant="outline">{reminders.length} reminders</Badge>
-            </div>
-            <div className="mt-3.5 rounded-2xl border border-border bg-background/45 px-3.5 py-3 text-[11.5px] leading-[1.6] text-muted-foreground dark:bg-black/20">
-              <span className="font-medium text-foreground">Phone app and website are separate.</span>{' '}
-              The Expo mobile app keeps its data in its own on-device storage, so this website cannot
-              read it automatically. Export a backup and import it here (or on the phone) to move
-              everything across. A backup never includes your PIN.
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/70 pt-4">
               <Button onClick={handleExport}>
@@ -664,12 +646,14 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
                   <p className="text-[14px] font-semibold tracking-[-0.015em] text-foreground">
                     Bloom Budget
                   </p>
-                  <p className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">
-                    Version {__APP_VERSION__} · commit {__COMMIT_HASH__} ({__COMMIT_NAME__})
+                  <p
+                    className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground"
+                    title={__COMMIT_NAME__}
+                  >
+                    Version {__APP_VERSION__} · {__COMMIT_HASH__.slice(0, 7)}
                   </p>
                   <p className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">
-                    Install it from your browser (Add to Home Screen) — it opens like an app and
-                    works offline.
+                    Install from your browser — works offline.
                   </p>
                 </div>
               </div>
@@ -747,11 +731,10 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
         description={
           pendingImport ? (
             <>
-              <span className="font-medium text-foreground">{importFileName}</span> contains{' '}
+              <span className="font-medium text-foreground">{importFileName}</span> has{' '}
               {pendingImport.wallets.length} wallets, {pendingImport.transactions.length}{' '}
-              transactions and {pendingImport.reminders.length} reminders. Importing will replace
-              the wallets, transactions and reminders on this device. Your PIN, theme and
-              notification preference stay as they are.
+              transactions and {pendingImport.reminders.length} reminders. This replaces the data on
+              this device; your PIN, theme and notifications stay.
             </>
           ) : undefined
         }
@@ -764,7 +747,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
         onClose={() => setResetConfirmOpen(false)}
         onConfirm={() => void handleReset()}
         title="Erase everything?"
-        description="This deletes every wallet, transaction, reminder and your PIN from this browser and returns to the welcome screen. It cannot be undone."
+        description="Deletes all wallets, transactions, reminders and your PIN. This cannot be undone."
         confirmLabel="Erase all data"
         tone="destructive"
       />
@@ -913,7 +896,7 @@ function PinDialog({
       open={open}
       onClose={handleClose}
       title={mode === 'change' ? 'Change your PIN' : 'Set up a PIN lock'}
-      description="Four digits, stored only as a salted hash on this device."
+      description="Four digits, stored only on this device."
       size="sm"
       footer={
         <>
@@ -931,8 +914,7 @@ function PinDialog({
         {pinInput('pin-new', newPin, setNewPin, 'New PIN')}
         {pinInput('pin-confirm', confirmPin, setConfirmPin, 'Confirm new PIN')}
         <Alert tone="info">
-          If you forget your PIN you can reset the app from the lock screen, which erases local data
-          on this device.
+          Forgot your PIN? Reset from the lock screen — this erases local data.
         </Alert>
         {error && (
           <Alert tone="error" role="alert">

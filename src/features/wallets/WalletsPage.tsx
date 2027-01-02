@@ -71,7 +71,7 @@ export function WalletsPage({ autoOpenAdd = false, onAutoOpenHandled }: WalletsP
       <PageHeader
         eyebrow="Accounts"
         title="Wallets"
-        description="Bank accounts, e-wallets, cards and cash — each with its own currency and card style."
+        description="Bank accounts, e-wallets, cards and cash."
         actions={
           <Button onClick={openAdd}>
             <Plus aria-hidden />
@@ -85,7 +85,7 @@ export function WalletsPage({ autoOpenAdd = false, onAutoOpenHandled }: WalletsP
           className="py-14"
           icon={<WalletIcon aria-hidden />}
           title="No wallets yet"
-          description="Add your first wallet — a bank account, GCash, a credit card or cash on hand."
+          description="Add a bank, e-wallet, card or cash."
           action={
             <Button onClick={openAdd}>
               <Plus aria-hidden />
@@ -147,7 +147,7 @@ export function WalletsPage({ autoOpenAdd = false, onAutoOpenHandled }: WalletsP
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
         title={deleteTarget ? `Delete ${deleteTarget.name}?` : 'Delete wallet?'}
-        description="Transactions and reminders stay in your history, but this wallet disappears from your balances. This cannot be undone."
+        description="The wallet is removed from balances. Transactions stay in your history."
         confirmLabel="Delete wallet"
       />
     </motion.div>

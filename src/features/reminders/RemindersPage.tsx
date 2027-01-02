@@ -178,7 +178,7 @@ export function RemindersPage({ autoOpenAdd = false, onAutoOpenHandled }: Remind
       <PageHeader
         eyebrow="Bills"
         title="Reminders"
-        description="Recurring bills in one calm calendar. Mark one paid and it lands in your ledger."
+        description="Recurring bills and due dates."
         actions={
           <>
             <MonthNav year={year} month={month} onChange={(y, m) => { setYear(y); setMonth(m); }} />
@@ -364,9 +364,8 @@ export function RemindersPage({ autoOpenAdd = false, onAutoOpenHandled }: Remind
               <div>
                 <p className="text-xs font-medium text-foreground">How reminders work</p>
                 <p className="mt-1 text-[11.5px] leading-[1.55] text-muted-foreground">
-                  Marking a bill paid deducts it from its wallet and logs a Bills expense. Turn on
-                  browser notifications in Settings to get a nudge when a bill is due within two
-                  days.
+                  Marking a bill paid logs a Bills expense. Enable notifications in Settings for a
+                  due-date nudge.
                 </p>
               </div>
             </div>
