@@ -1,12 +1,14 @@
 import {
   Bell,
   Check,
+  Cloud,
   Database,
   Download,
   Fingerprint,
   Info,
   KeyRound,
   Lock,
+  LogOut,
   Monitor,
   Moon,
   Pencil,
@@ -18,7 +20,7 @@ import {
   User,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, useEffect, type ChangeEvent, type ReactNode } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -26,7 +28,7 @@ import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input } from '@/components/ui/input';
-import { SegmentedControl } from '@/components/ui/segmented-control';
+import { CurrencyPicker } from '@/components/ui/currency-picker';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/toast';
 import {
@@ -35,7 +37,7 @@ import {
   serializeBackup,
   type ParsedBackup,
 } from '@/domain/backup';
-import type { CurrencyCode, ThemePreference } from '@/domain/types';
+import type { ThemePreference } from '@/domain/types';
 import { PageHeader } from '@/features/shared/parts';
 import {
   disableBiometrics,
@@ -49,9 +51,9 @@ import {
   notificationPermission,
   requestNotificationPermission,
 } from '@/lib/notifications';
-import { SUPPORTED_CURRENCIES, CURRENCY_META } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { dataSizeBytes } from '@/storage/db';
+import { activeWallets } from '@/domain/selectors';
+import { useAuth } from '@/auth/AuthProvider';
 import { useBudget } from '@/store/BudgetProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -98,13 +100,13 @@ const SETTINGS_SECTIONS: Array<{ id: string; label: string; icon: typeof Sun }> 
 export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
   const {
     data,
-    storage,
     updateSettings,
     setPin,
     verifyPin,
     importBackup,
     resetAll,
   } = useBudget();
+  const { user, email, signOut } = useAuth();
   const { toast } = useToast();
   const { theme, setTheme } = useTheme();
   const { wallets, transactions, reminders, settings } = data;
@@ -127,8 +129,14 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
   const [bioBusy, setBioBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const sizeKb = useMemo(() => dataSizeBytes(data) / 1024, [data]);
+  const liveWallets = useMemo(() => activeWallets(wallets), [wallets]);
   const hasPin = Boolean(settings.pinHash);
+  const providerLabel =
+    user?.app_metadata?.provider === 'google'
+      ? 'Google'
+      : user?.identities?.some((identity) => identity.provider === 'google')
+        ? 'Google'
+        : 'Email';
   const permission = notificationPermission();
   const joined = settings.createdAt
     ? new Date(settings.createdAt).toLocaleDateString('en-US', {
@@ -178,9 +186,21 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
     setActiveSection(id);
   };
 
+  const applySettings = async (patch: Parameters<typeof updateSettings>[0]) => {
+    try {
+      await updateSettings(patch);
+    } catch (error) {
+      toast({
+        title: 'Could not save settings',
+        description: error instanceof Error ? error.message : 'Try again.',
+        tone: 'error',
+      });
+    }
+  };
+
   const changeTheme = (next: ThemePreference) => {
     setTheme(next);
-    updateSettings({ theme: next });
+    void applySettings({ theme: next });
   };
 
   const openNameDialog = () => {
@@ -189,24 +209,28 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
     setNameOpen(true);
   };
 
-  const saveName = () => {
+  const saveName = async () => {
     if (!nameDraft.trim()) {
       setNameError('Enter your name so the dashboard can greet you.');
       return;
     }
-    updateSettings({ userName: nameDraft.trim() });
-    setNameOpen(false);
-    toast({ title: 'Profile updated', tone: 'success' });
+    try {
+      await updateSettings({ userName: nameDraft.trim() });
+      setNameOpen(false);
+      toast({ title: 'Profile updated', tone: 'success' });
+    } catch (error) {
+      setNameError(error instanceof Error ? error.message : 'Could not update profile.');
+    }
   };
 
   const handleNotificationToggle = async (next: boolean) => {
     if (!next) {
-      updateSettings({ notificationsEnabled: false });
+      await applySettings({ notificationsEnabled: false });
       return;
     }
     const result = await requestNotificationPermission();
     if (result === 'granted') {
-      updateSettings({ notificationsEnabled: true });
+      await applySettings({ notificationsEnabled: true });
       toast({
         title: 'Bill notifications on',
         description: 'Bloom will nudge you when a bill is due within two days.',
@@ -284,16 +308,28 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
     }
   };
 
-  const confirmImport = () => {
+  const confirmImport = async () => {
     if (!pendingImport) return;
-    importBackup(pendingImport);
-    toast({
-      title: 'Backup imported',
-      description: `${pendingImport.wallets.length} wallets · ${pendingImport.transactions.length} transactions · ${pendingImport.reminders.length} reminders`,
-      tone: 'success',
-    });
-    setPendingImport(null);
-    setImportConfirmOpen(false);
+    try {
+      const result = await importBackup(pendingImport);
+      if (result.error) {
+        toast({ title: 'Could not import backup', description: result.error, tone: 'error' });
+        return;
+      }
+      toast({
+        title: 'Backup imported',
+        description: `${pendingImport.wallets.length} wallets · ${pendingImport.transactions.length} transactions · ${pendingImport.reminders.length} reminders`,
+        tone: 'success',
+      });
+      setPendingImport(null);
+      setImportConfirmOpen(false);
+    } catch (error) {
+      toast({
+        title: 'Could not import backup',
+        description: error instanceof Error ? error.message : 'Try again.',
+        tone: 'error',
+      });
+    }
   };
 
   const handleBiometricToggle = async (next: boolean) => {
@@ -328,7 +364,12 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
     disableBiometrics();
     setBioEnabled(false);
     await resetAll();
-    toast({ title: 'Everything cleared', description: 'Start fresh whenever you are ready.', tone: 'default' });
+    toast({ title: 'Data cleared', description: 'Start fresh whenever you are ready.', tone: 'default' });
+  };
+
+  const handleSignOut = async () => {
+    disableBiometrics();
+    await signOut();
   };
 
   return (
@@ -401,11 +442,14 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
                     {settings.userName || 'Your profile'}
                   </p>
                   <Badge variant="outline" className="hidden shrink-0 sm:inline-flex">
-                    Local profile
+                    {providerLabel}
                   </Badge>
                 </div>
-                <p className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">
-                  Created {joined}
+                <p className="mt-0.5 truncate text-[11.5px] leading-snug text-muted-foreground">
+                  {email || 'Signed in'}
+                </p>
+                <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                  Joined {joined}
                 </p>
               </div>
               <Button
@@ -478,15 +522,11 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
                   Used for totals.
                 </p>
               </div>
-              <SegmentedControl
-                aria-label="Primary currency"
-                className="w-full shrink-0 sm:w-[260px]"
+              <CurrencyPicker
+                ariaLabel="Primary currency"
+                className="sm:w-[240px]"
                 value={settings.primaryCurrency}
-                options={SUPPORTED_CURRENCIES.map((code) => ({
-                  value: code,
-                  label: `${code} ${CURRENCY_META[code].symbol}`,
-                }))}
-                onChange={(value) => updateSettings({ primaryCurrency: value as CurrencyCode })}
+                onChange={(value) => void applySettings({ primaryCurrency: value })}
               />
             </div>
           </Card>
@@ -586,10 +626,20 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
                 />
               )}
               <SettingRow
-                icon={<ShieldCheck aria-hidden />}
-                title="Local-only privacy"
-                description="No account, no analytics, no server."
-                action={<Badge variant="success">Private</Badge>}
+                icon={<Cloud aria-hidden />}
+                title="Cloud sync"
+                description="Stored in Supabase and synced to your account."
+                action={<Badge variant="success">Synced</Badge>}
+              />
+              <SettingRow
+                icon={<LogOut aria-hidden />}
+                title="Sign out"
+                description="Sign out on this device."
+                action={
+                  <Button variant="secondary" size="sm" onClick={() => void handleSignOut()}>
+                    Sign out
+                  </Button>
+                }
               />
             </div>
           </Card>
@@ -598,13 +648,11 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
           <Card id="settings-data" className="scroll-mt-24 p-5">
             <SectionTitle icon={<Database aria-hidden />} title="Data & storage" />
             <p className="mt-2 max-w-[660px] text-[12.5px] leading-[1.6] text-muted-foreground">
-              Stored on this device — nothing is uploaded. Phone app data is separate; use a backup
-              to move it.
+              All wallets, transactions, reminders and settings are stored in Supabase.
             </p>
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-              <Badge variant="primary">{storage ?? 'IndexedDB'}</Badge>
-              <Badge variant="outline">{sizeKb.toFixed(1)} KB</Badge>
-              <Badge variant="outline">{wallets.length} wallets</Badge>
+              <Badge variant="primary">Supabase Cloud</Badge>
+              <Badge variant="outline">{liveWallets.length} wallets</Badge>
               <Badge variant="outline">{transactions.length} transactions</Badge>
               <Badge variant="outline">{reminders.length} reminders</Badge>
             </div>
@@ -653,7 +701,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
                     Version {__APP_VERSION__} · {__COMMIT_HASH__.slice(0, 7)}
                   </p>
                   <p className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">
-                    Install from your browser — works offline.
+                    Install from your browser.
                   </p>
                 </div>
               </div>
@@ -680,7 +728,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
             <Button variant="secondary" onClick={() => setNameOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={saveName}>Save name</Button>
+            <Button onClick={() => void saveName()}>Save name</Button>
           </>
         }
       >
@@ -693,7 +741,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
               setNameError(null);
             }}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') saveName();
+              if (event.key === 'Enter') void saveName();
             }}
             placeholder="e.g. Alex Rivera"
             maxLength={40}
@@ -726,15 +774,15 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
           setImportConfirmOpen(false);
           setPendingImport(null);
         }}
-        onConfirm={confirmImport}
+        onConfirm={() => void confirmImport()}
         title="Import this backup?"
         description={
           pendingImport ? (
             <>
               <span className="font-medium text-foreground">{importFileName}</span> has{' '}
               {pendingImport.wallets.length} wallets, {pendingImport.transactions.length}{' '}
-              transactions and {pendingImport.reminders.length} reminders. This replaces the data on
-              this device; your PIN, theme and notifications stay.
+              transactions and {pendingImport.reminders.length} reminders. This replaces your cloud
+              wallets, transactions and reminders. Your PIN stays on this device.
             </>
           ) : undefined
         }
@@ -746,7 +794,7 @@ export function SettingsPage({ onLock, onOpenDownload }: SettingsPageProps) {
         open={resetConfirmOpen}
         onClose={() => setResetConfirmOpen(false)}
         onConfirm={() => void handleReset()}
-        title="Erase everything?"
+        title="Erase all cloud data?"
         description="Deletes all wallets, transactions, reminders and your PIN. This cannot be undone."
         confirmLabel="Erase all data"
         tone="destructive"
@@ -914,7 +962,7 @@ function PinDialog({
         {pinInput('pin-new', newPin, setNewPin, 'New PIN')}
         {pinInput('pin-confirm', confirmPin, setConfirmPin, 'Confirm new PIN')}
         <Alert tone="info">
-          Forgot your PIN? Reset from the lock screen — this erases local data.
+          Forgot your PIN? Reset from the lock screen — signs you out on this device.
         </Alert>
         {error && (
           <Alert tone="error" role="alert">

@@ -25,6 +25,7 @@ import { categoryMeta } from '@/data/categories';
 import { reminderCategoryMeta } from '@/data/categories';
 import { reminderIcon } from '@/data/wallets';
 import {
+  activeWallets,
   attentionCount,
   cashflowSeries,
   categoryBreakdown,
@@ -84,6 +85,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
   const currencyInfo = CURRENCY_META[currency];
   const monthShort = formatMonthShort(year, month);
 
+  const liveWallets = useMemo(() => activeWallets(wallets), [wallets]);
   const totals = useMemo(() => currencyTotals(wallets), [wallets]);
   const singleCurrency = totals.length <= 1;
   const primaryEntry = totals.find((entry) => entry.currency === currency) ?? totals[0];
@@ -178,7 +180,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
         }
       />
 
-      {wallets.length === 0 && (
+      {liveWallets.length === 0 && (
         <Card className="relative overflow-hidden border-primary/25 p-5 sm:p-6">
           <div className="balance-glint pointer-events-none absolute inset-0" aria-hidden="true" />
           <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -236,7 +238,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                 {singleCurrency ? (
                   <p className="text-[11.5px] text-muted-foreground">
-                    Across {wallets.length} wallet{wallets.length === 1 ? '' : 's'} ·{' '}
+                    Across {liveWallets.length} wallet{liveWallets.length === 1 ? '' : 's'} ·{' '}
                     {headlineCurrencyInfo.name}
                   </p>
                 ) : (
@@ -446,7 +448,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
       <section className="flex flex-col gap-3">
         <SectionHeading
           title="My wallets & cards"
-          count={`${wallets.length} active`}
+          count={`${liveWallets.length} active`}
           action={
             <Button variant="secondary" size="sm" onClick={openAddWallet}>
               <Plus aria-hidden />
@@ -454,7 +456,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             </Button>
           }
         />
-        {wallets.length === 0 ? (
+        {liveWallets.length === 0 ? (
           <EmptyState
             icon={<WalletIcon aria-hidden />}
             title="No wallets yet"
@@ -468,7 +470,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-            {wallets.map((wallet) => (
+            {liveWallets.map((wallet) => (
               <WalletCard
                 key={wallet.id}
                 wallet={wallet}

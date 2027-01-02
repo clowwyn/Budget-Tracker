@@ -4,13 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import bloomMark from '@/assets/bloom-mark.png';
 import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import {
-  disableBiometrics,
-  getBiometricSupport,
-  isBiometricEnabled,
-  verifyBiometrics,
-} from '@/lib/biometrics';
+import { disableBiometrics, getBiometricSupport, isBiometricEnabled, verifyBiometrics } from '@/lib/biometrics';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/auth/AuthProvider';
 import { useBudget } from '@/store/BudgetProvider';
 
 interface LockScreenProps {
@@ -21,7 +17,8 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
 
 /** PIN lock shown on every launch when a PIN is set. */
 export function LockScreen({ onUnlocked }: LockScreenProps) {
-  const { data, verifyPin, resetAll } = useBudget();
+  const { data, verifyPin, clearPin } = useBudget();
+  const { signOut } = useAuth();
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -253,7 +250,7 @@ export function LockScreen({ onUnlocked }: LockScreenProps) {
           onClick={() => setResetOpen(true)}
           className="mt-5 text-[11.5px] font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
         >
-          Forgot PIN? Reset the app
+          Forgot PIN? Sign out on this device
         </button>
       </motion.div>
 
@@ -262,11 +259,12 @@ export function LockScreen({ onUnlocked }: LockScreenProps) {
         onClose={() => setResetOpen(false)}
         onConfirm={() => {
           disableBiometrics();
-          void resetAll();
+          clearPin();
+          void signOut();
         }}
-        title="Reset Bloom and erase data?"
-        description="Resetting removes every wallet, transaction, reminder and your PIN from this browser so you can start over. This cannot be undone."
-        confirmLabel="Erase everything"
+        title="Sign out and reset PIN?"
+        description="This clears your PIN on this device and signs you out. Your cloud data stays safe."
+        confirmLabel="Sign out"
       />
     </div>
   );

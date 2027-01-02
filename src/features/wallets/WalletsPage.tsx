@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/progress';
 import { useToast } from '@/components/ui/toast';
-import { currencyTotals } from '@/domain/selectors';
+import { activeWallets, currencyTotals } from '@/domain/selectors';
 import type { Wallet } from '@/domain/types';
 import { PageHeader } from '@/features/shared/parts';
 import { formatMoney } from '@/lib/format';
@@ -35,6 +35,7 @@ export function WalletsPage({ autoOpenAdd = false, onAutoOpenHandled }: WalletsP
     onAutoOpenHandled?.();
   }, [autoOpenAdd, onAutoOpenHandled]);
 
+  const liveWallets = useMemo(() => activeWallets(wallets), [wallets]);
   const totals = useMemo(() => currencyTotals(wallets), [wallets]);
 
   const openAdd = () => {
@@ -46,18 +47,18 @@ export function WalletsPage({ autoOpenAdd = false, onAutoOpenHandled }: WalletsP
     setDialogOpen(true);
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteTarget) return;
-    const result = deleteWallet(deleteTarget.id);
+    const result = await deleteWallet(deleteTarget.id);
     if (result.error) {
-      toast({ title: 'Could not delete wallet', description: result.error, tone: 'error' });
+      toast({ title: 'Could not archive wallet', description: result.error, tone: 'error' });
     } else {
-      toast({ title: 'Wallet deleted', description: result.message, tone: 'default' });
+      toast({ title: 'Wallet archived', description: result.message, tone: 'default' });
     }
     setDeleteTarget(null);
   };
 
-  const walletTxCount = (walletId: number) =>
+  const walletTxCount = (walletId: string) =>
     transactions.filter((tx) => tx.accountId === walletId || tx.toAccountId === walletId).length;
 
   return (
@@ -80,7 +81,7 @@ export function WalletsPage({ autoOpenAdd = false, onAutoOpenHandled }: WalletsP
         }
       />
 
-      {wallets.length === 0 ? (
+      {liveWallets.length === 0 ? (
         <EmptyState
           className="py-14"
           icon={<WalletIcon aria-hidden />}
@@ -110,12 +111,12 @@ export function WalletsPage({ autoOpenAdd = false, onAutoOpenHandled }: WalletsP
               </div>
             ))}
             <span className="ml-auto font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
-              {wallets.length} total · primary {settings.primaryCurrency}
+              {liveWallets.length} total · primary {settings.primaryCurrency}
             </span>
           </Card>
 
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-            {wallets.map((wallet) => (
+            {liveWallets.map((wallet) => (
               <div key={wallet.id} className="flex flex-col gap-2">
                 <WalletCard
                   wallet={wallet}
@@ -145,10 +146,10 @@ export function WalletsPage({ autoOpenAdd = false, onAutoOpenHandled }: WalletsP
       <ConfirmDialog
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
-        onConfirm={handleDelete}
-        title={deleteTarget ? `Delete ${deleteTarget.name}?` : 'Delete wallet?'}
+        onConfirm={() => void handleDelete()}
+        title={deleteTarget ? `Archive ${deleteTarget.name}?` : 'Archive wallet?'}
         description="The wallet is removed from balances. Transactions stay in your history."
-        confirmLabel="Delete wallet"
+        confirmLabel="Archive wallet"
       />
     </motion.div>
   );

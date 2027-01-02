@@ -114,7 +114,7 @@ export function AppShell({
   onOpenDownload,
   children,
 }: AppShellProps) {
-  const { data, storage } = useBudget();
+  const { data } = useBudget();
   const { resolved, setTheme } = useTheme();
   const { wallets, reminders, settings } = data;
   const attention = attentionCount(reminders, new Date());
@@ -347,7 +347,7 @@ export function AppShell({
               <span className="block truncate text-xs font-semibold text-foreground">{name}</span>
               <span className="mt-0.5 flex items-center gap-1.5 truncate text-[10.5px] font-medium text-muted-foreground">
                 <span className="size-1.5 flex-none rounded-full bg-success" aria-hidden="true" />
-                Local-first · {storage ?? 'IndexedDB'}
+                Synced · Supabase
               </span>
             </span>
             <ChevronRight
@@ -453,7 +453,7 @@ export function AppShell({
                         {name}
                       </p>
                       <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                        {storage ?? 'IndexedDB'} · stored on this device
+                        Supabase Cloud · synced
                       </p>
                     </div>
                   </div>

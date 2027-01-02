@@ -1,4 +1,4 @@
-import { CreditCard, Pencil, Trash2 } from 'lucide-react';
+import { Archive, CreditCard, Pencil } from 'lucide-react';
 import {
   WALLET_TYPE_LABEL,
   gradientToCss,
@@ -80,11 +80,11 @@ export function WalletCard({ wallet, onEdit, onDelete, preview = false, classNam
             <button
               type="button"
               onClick={onDelete}
-              aria-label={`Delete ${wallet.name}`}
-              title="Delete wallet"
+              aria-label={`Archive ${wallet.name}`}
+              title="Archive wallet"
               className="grid size-7 place-items-center rounded-full border border-white/20 bg-black/15 text-white/90 backdrop-blur transition-colors hover:bg-black/45"
             >
-              <Trash2 className="size-3.5" aria-hidden="true" />
+              <Archive className="size-3.5" aria-hidden="true" />
             </button>
           )}
           <span className="inline-flex h-6 items-center gap-1 rounded-full border border-white/20 bg-black/15 px-2 font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-white/90 backdrop-blur">

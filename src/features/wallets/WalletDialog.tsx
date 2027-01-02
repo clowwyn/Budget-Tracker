@@ -1,11 +1,11 @@
-import { Check, CreditCard, HandCoins, Trash2 } from 'lucide-react';
+import { Archive, Check, CreditCard, HandCoins } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input } from '@/components/ui/input';
-import { SegmentedControl } from '@/components/ui/segmented-control';
+import { CurrencyPicker } from '@/components/ui/currency-picker';
 import { useToast } from '@/components/ui/toast';
 import {
   WALLET_GRADIENTS,
@@ -16,7 +16,7 @@ import {
   walletGradient,
 } from '@/data/wallets';
 import type { CurrencyCode, Wallet, WalletType } from '@/domain/types';
-import { SUPPORTED_CURRENCIES, currencySymbol, formatAmountInput, parseAmount } from '@/lib/format';
+import { currencyDecimals, currencySymbol, formatAmountInput, parseAmount } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { DEFAULT_WALLET_COLOR } from '@/data/wallets';
 import { useBudget } from '@/store/BudgetProvider';
@@ -43,6 +43,7 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
   const [customColors, setCustomColors] = useState<string[] | null>(null);
   const [lastFour, setLastFour] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -106,7 +107,7 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
 
   const parsedBalance = parseAmount(balanceText === '' ? '0' : balanceText);
   const previewWallet: Wallet = {
-    id: wallet?.id ?? 0,
+    id: wallet?.id ?? '',
     name: name.trim() || 'Wallet name',
     balance: Number.isFinite(parsedBalance) ? parsedBalance : 0,
     type,
@@ -120,7 +121,7 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
   const hasCardNumber = type === 'bank' || type === 'debit' || type === 'credit';
   const showLastFour = hasCardNumber;
 
-  const handleSave = () => {
+  const handleSave = async () => {
     setError(null);
     const balance = parseAmount(balanceText === '' ? '0' : balanceText);
     if (!name.trim()) {
@@ -141,28 +142,38 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
       currency,
       lastFour: /^\d{4}$/.test(lastFour) ? lastFour : undefined,
     };
-    const result = wallet ? updateWallet(wallet.id, input) : addWallet(input);
-    if (result.error) {
-      setError(result.error);
-      return;
+    setSaving(true);
+    try {
+      const result = wallet ? await updateWallet(wallet.id, input) : await addWallet(input);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      toast({
+        title: result.message ?? (wallet ? 'Wallet updated.' : 'Wallet added.'),
+        tone: 'success',
+      });
+      onClose();
+    } finally {
+      setSaving(false);
     }
-    toast({
-      title: result.message ?? (wallet ? 'Wallet updated.' : 'Wallet added.'),
-      tone: 'success',
-    });
-    onClose();
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!wallet) return;
-    const result = deleteWallet(wallet.id);
-    setConfirmDelete(false);
-    if (result.error) {
-      setError(result.error);
-      return;
+    setSaving(true);
+    try {
+      const result = await deleteWallet(wallet.id);
+      setConfirmDelete(false);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      toast({ title: 'Wallet archived', description: result.message, tone: 'default' });
+      onClose();
+    } finally {
+      setSaving(false);
     }
-    toast({ title: 'Wallet deleted', description: result.message, tone: 'default' });
-    onClose();
   };
 
   return (
@@ -187,15 +198,18 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
                 size="sm"
                 className="text-destructive-ink hover:bg-destructive/10 hover:text-destructive-ink sm:mr-auto"
                 onClick={() => setConfirmDelete(true)}
+                disabled={saving}
               >
-                <Trash2 aria-hidden />
-                Delete wallet
+                <Archive aria-hidden />
+                Archive wallet
               </Button>
             )}
-            <Button variant="secondary" onClick={onClose}>
+            <Button variant="secondary" onClick={onClose} disabled={saving}>
               Cancel
             </Button>
-            <Button onClick={handleSave}>{wallet ? 'Save changes' : 'Add wallet'}</Button>
+            <Button onClick={() => void handleSave()} disabled={saving}>
+              {saving ? 'Saving…' : wallet ? 'Save changes' : 'Add wallet'}
+            </Button>
           </>
         }
       >
@@ -273,20 +287,23 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
                 <Input
                   id="wallet-balance"
                   value={balanceText}
-                  onChange={(event) => setBalanceText(formatAmountInput(event.target.value, true))}
-                  placeholder="0.00"
+                  onChange={(event) =>
+                    setBalanceText(
+                      formatAmountInput(event.target.value, true, currencyDecimals(currency)),
+                    )
+                  }
+                  placeholder={currencyDecimals(currency) === 0 ? '0' : `0.${'0'.repeat(currencyDecimals(currency))}`}
                   inputMode="decimal"
-                  className="pl-8 font-mono tabular-nums"
+                  className="pl-12 font-mono tabular-nums"
                   autoComplete="off"
                 />
               </div>
             </Field>
             <Field label="Currency">
-              <SegmentedControl
-                aria-label="Currency"
+              <CurrencyPicker
+                ariaLabel="Currency"
                 value={currency}
-                options={SUPPORTED_CURRENCIES.map((code) => ({ value: code, label: code }))}
-                onChange={(value) => setCurrency(value as CurrencyCode)}
+                onChange={setCurrency}
               />
             </Field>
           </div>
@@ -365,10 +382,10 @@ export function WalletDialog({ open, onClose, wallet }: WalletDialogProps) {
       <ConfirmDialog
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
-        onConfirm={handleDelete}
-        title={wallet ? `Delete ${wallet.name}?` : 'Delete wallet?'}
-        description="The wallet is removed from your balances. Transactions are kept."
-        confirmLabel="Delete wallet"
+        onConfirm={() => void handleDelete()}
+        title={wallet ? `Archive ${wallet.name}?` : 'Archive wallet?'}
+        description="The wallet is removed from balances. Transactions stay in your history."
+        confirmLabel="Archive wallet"
       />
     </>
   );

@@ -8,22 +8,24 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useToast } from '@/components/ui/toast';
 import { categoriesForType, defaultCategoryForType } from '@/data/categories';
 import {
+  currencyDecimals,
   currencySymbol,
   formatAmountInput,
   formatMoney,
   parseAmount,
 } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { useBudget } from '@/store/BudgetProvider';
+import { activeWallets } from '@/domain/selectors';
 import type { TransactionType } from '@/domain/types';
+import { useBudget } from '@/store/BudgetProvider';
 import { CategoryTile, WalletTile } from '@/features/shared/parts';
 
 interface TransactionDialogProps {
   open: boolean;
   onClose: () => void;
   initialType?: TransactionType;
-  initialAccountId?: number | null;
-  initialToAccountId?: number | null;
+  initialAccountId?: string | null;
+  initialToAccountId?: string | null;
   initialCategory?: string;
 }
 
@@ -48,12 +50,13 @@ export function TransactionDialog({
 }: TransactionDialogProps) {
   const { data, addTransaction } = useBudget();
   const { toast } = useToast();
-  const wallets = data.wallets;
+  const wallets = useMemo(() => activeWallets(data.wallets), [data.wallets]);
+  const [saving, setSaving] = useState(false);
 
   const [type, setType] = useState<TransactionType>(initialType ?? 'expense');
   const [amountText, setAmountText] = useState('');
-  const [accountId, setAccountId] = useState<number | null>(null);
-  const [toAccountId, setToAccountId] = useState<number | null>(null);
+  const [accountId, setAccountId] = useState<string | null>(null);
+  const [toAccountId, setToAccountId] = useState<string | null>(null);
   const [category, setCategory] = useState('Dining');
   const [merchant, setMerchant] = useState('');
   const [dateText, setDateText] = useState(() => toLocalDateTimeInput(new Date()));
@@ -103,7 +106,7 @@ export function TransactionDialog({
     }
   };
 
-  const selectAccount = (id: number) => {
+  const selectAccount = (id: string) => {
     setAccountId(id);
     setError(null);
     if (type === 'transfer' && toAccountId === id) {
@@ -111,7 +114,8 @@ export function TransactionDialog({
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (saving) return;
     if (!accountId) {
       setError('Choose a wallet first.');
       return;
@@ -130,25 +134,30 @@ export function TransactionDialog({
       const parsed = new Date(dateText);
       if (!Number.isNaN(parsed.getTime())) iso = parsed.toISOString();
     }
-    const result = addTransaction({
-      type,
-      amount,
-      accountId,
-      toAccountId: type === 'transfer' ? toAccountId : null,
-      category,
-      merchant,
-      date: iso,
-    });
-    if (result.error) {
-      setError(result.error);
-      return;
+    setSaving(true);
+    try {
+      const result = await addTransaction({
+        type,
+        amount,
+        accountId,
+        toAccountId: type === 'transfer' ? toAccountId : null,
+        category,
+        merchant,
+        date: iso,
+      });
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      const detail =
+        type === 'transfer' && destination && source
+          ? `${formatMoney(amount, currency)} · ${source.name} → ${destination.name}`
+          : `${type === 'income' ? '+' : '-'}${formatMoney(amount, currency)} · ${merchant.trim() || category}`;
+      toast({ title: result.message ?? 'Transaction recorded.', description: detail, tone: 'success' });
+      onClose();
+    } finally {
+      setSaving(false);
     }
-    const detail =
-      type === 'transfer' && destination && source
-        ? `${formatMoney(amount, currency)} · ${source.name} → ${destination.name}`
-        : `${type === 'income' ? '+' : '-'}${formatMoney(amount, currency)} · ${merchant.trim() || category}`;
-    toast({ title: result.message ?? 'Transaction recorded.', description: detail, tone: 'success' });
-    onClose();
   };
 
   const amountTone =
@@ -163,11 +172,17 @@ export function TransactionDialog({
       size="lg"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={wallets.length === 0}>
-            {type === 'expense' ? 'Save expense' : type === 'income' ? 'Save income' : 'Save transfer'}
+          <Button onClick={() => void handleSave()} disabled={saving || wallets.length === 0}>
+            {saving
+              ? 'Saving…'
+              : type === 'expense'
+                ? 'Save expense'
+                : type === 'income'
+                  ? 'Save income'
+                  : 'Save transfer'}
           </Button>
         </>
       }
@@ -195,12 +210,20 @@ export function TransactionDialog({
               </span>
               <input
                 value={amountText}
-                onChange={(event) => setAmountText(formatAmountInput(event.target.value))}
+                onChange={(event) =>
+                  setAmountText(
+                    formatAmountInput(event.target.value, false, currencyDecimals(currency)),
+                  )
+                }
                 onKeyDown={(event) => {
-                  if (event.key === 'Enter') handleSave();
+                  if (event.key === 'Enter') void handleSave();
                 }}
                 inputMode="decimal"
-                placeholder="0.00"
+                placeholder={
+                  currencyDecimals(currency) === 0
+                    ? '0'
+                    : `0.${'0'.repeat(currencyDecimals(currency))}`
+                }
                 aria-label="Amount"
                 autoComplete="off"
                 className="w-full max-w-[230px] bg-transparent text-center font-mono text-[34px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-foreground outline-none placeholder:text-muted-foreground/35"

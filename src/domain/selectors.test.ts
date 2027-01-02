@@ -21,28 +21,28 @@ const NOW = new Date(2027, 0, 15, 10, 0, 0);
 const iso = (year: number, month: number, day: number) => new Date(year, month, day, 12, 0, 0).toISOString();
 
 const wallets: Wallet[] = [
-  { id: 1, name: 'BDO', balance: 1000.1, type: 'bank', color: '#fff', currency: 'PHP' },
-  { id: 2, name: 'GCash', balance: 250.25, type: 'wallet', color: '#fff', currency: 'PHP' },
-  { id: 3, name: 'Wise', balance: 100, type: 'bank', color: '#fff', currency: 'USD' },
+  { id: 'w1', name: 'BDO', balance: 1000.1, type: 'bank', color: '#fff', currency: 'PHP' },
+  { id: 'w2', name: 'GCash', balance: 250.25, type: 'wallet', color: '#fff', currency: 'PHP' },
+  { id: 'w3', name: 'Wise', balance: 100, type: 'bank', color: '#fff', currency: 'USD' },
 ];
 
 const transactions: Transaction[] = [
-  { id: 1, amount: 5000, type: 'income', category: 'Salary', accountId: 1, merchant: 'Payroll', date: iso(2027, 0, 2) },
-  { id: 2, amount: 1200, type: 'expense', category: 'Groceries', accountId: 1, merchant: 'Landers', date: iso(2027, 0, 3) },
-  { id: 3, amount: 300, type: 'expense', category: 'Dining', accountId: 2, merchant: 'Cafe', date: iso(2027, 0, 5) },
-  { id: 4, amount: 200, type: 'expense', category: 'Dining', accountId: 2, merchant: 'Bistro', date: iso(2027, 0, 6) },
-  { id: 5, amount: 1000, type: 'transfer', category: 'Transfer', accountId: 1, toAccountId: 2, merchant: 'Move', date: iso(2027, 0, 8) },
-  { id: 6, amount: 4000, type: 'income', category: 'Salary', accountId: 1, merchant: 'Payroll', date: iso(2026, 11, 2) },
-  { id: 7, amount: 1500, type: 'expense', category: 'Bills', accountId: 1, merchant: 'Rent', date: iso(2026, 11, 5) },
+  { id: 'tx1', amount: 5000, type: 'income', category: 'Salary', accountId: 'w1', merchant: 'Payroll', date: iso(2027, 0, 2) },
+  { id: 'tx2', amount: 1200, type: 'expense', category: 'Groceries', accountId: 'w1', merchant: 'Landers', date: iso(2027, 0, 3) },
+  { id: 'tx3', amount: 300, type: 'expense', category: 'Dining', accountId: 'w2', merchant: 'Cafe', date: iso(2027, 0, 5) },
+  { id: 'tx4', amount: 200, type: 'expense', category: 'Dining', accountId: 'w2', merchant: 'Bistro', date: iso(2027, 0, 6) },
+  { id: 'tx5', amount: 1000, type: 'transfer', category: 'Transfer', accountId: 'w1', toAccountId: 'w2', merchant: 'Move', date: iso(2027, 0, 8) },
+  { id: 'tx6', amount: 4000, type: 'income', category: 'Salary', accountId: 'w1', merchant: 'Payroll', date: iso(2026, 11, 2) },
+  { id: 'tx7', amount: 1500, type: 'expense', category: 'Bills', accountId: 'w1', merchant: 'Rent', date: iso(2026, 11, 5) },
 ];
 
 const reminders: Reminder[] = [
-  { id: 1, name: 'Spotify', amount: 185, dueDate: '2027-01-15', category: 'subscription', accountId: 2, autoRenew: true, isPaid: false, icon: 'music' },
-  { id: 2, name: 'Rent', amount: 12000, dueDate: '2027-01-18', category: 'rent', accountId: 1, autoRenew: true, isPaid: false, icon: 'home' },
-  { id: 3, name: 'Meralco', amount: 2150, dueDate: '2027-01-20', category: 'utility', accountId: 1, autoRenew: false, isPaid: false, icon: 'bolt' },
-  { id: 4, name: 'Netflix', amount: 549, dueDate: '2027-01-10', category: 'subscription', accountId: 2, autoRenew: true, isPaid: true, paidDate: iso(2027, 0, 10), icon: 'movie' },
-  { id: 5, name: 'Gym', amount: 1500, dueDate: '2027-01-19', category: 'lifestyle', accountId: 1, autoRenew: false, isPaid: false, icon: 'dumbbell', snoozedUntil: '2027-01-17' },
-  { id: 6, name: 'Old bill', amount: 100, dueDate: '2027-01-12', category: 'other', accountId: 1, autoRenew: false, isPaid: false, icon: 'receipt' },
+  { id: 'r1', name: 'Spotify', amount: 185, dueDate: '2027-01-15', category: 'subscription', accountId: 'w2', autoRenew: true, isPaid: false, icon: 'music' },
+  { id: 'r2', name: 'Rent', amount: 12000, dueDate: '2027-01-18', category: 'rent', accountId: 'w1', autoRenew: true, isPaid: false, icon: 'home' },
+  { id: 'r3', name: 'Meralco', amount: 2150, dueDate: '2027-01-20', category: 'utility', accountId: 'w1', autoRenew: false, isPaid: false, icon: 'bolt' },
+  { id: 'r4', name: 'Netflix', amount: 549, dueDate: '2027-01-10', category: 'subscription', accountId: 'w2', autoRenew: true, isPaid: true, paidDate: iso(2027, 0, 10), icon: 'movie' },
+  { id: 'r5', name: 'Gym', amount: 1500, dueDate: '2027-01-19', category: 'lifestyle', accountId: 'w1', autoRenew: false, isPaid: false, icon: 'dumbbell', snoozedUntil: '2027-01-17' },
+  { id: 'r6', name: 'Old bill', amount: 100, dueDate: '2027-01-12', category: 'other', accountId: 'w1', autoRenew: false, isPaid: false, icon: 'receipt' },
 ];
 
 describe('balances and totals', () => {

@@ -20,7 +20,7 @@ const NOW = new Date(2027, 0, 15, 10, 0, 0);
 
 function makeWallet(overrides: Partial<Wallet> = {}): Wallet {
   return {
-    id: 1,
+    id: 'w1',
     name: 'BDO Everyday',
     balance: 1000,
     type: 'bank',
@@ -38,8 +38,8 @@ function base(): BudgetData {
     ...emptyData({ ...defaultSettings(), userName: 'Alex' }),
     wallets: [
       makeWallet(),
-      makeWallet({ id: 2, name: 'GCash Wallet', balance: 200, type: 'wallet', institution: 'GCash' }),
-      makeWallet({ id: 3, name: 'Credit card', balance: 0, type: 'credit', institution: 'BPI' }),
+      makeWallet({ id: 'w2', name: 'GCash Wallet', balance: 200, type: 'wallet', institution: 'GCash' }),
+      makeWallet({ id: 'w3', name: 'Credit card', balance: 0, type: 'credit', institution: 'BPI' }),
     ],
   };
 }
@@ -77,7 +77,8 @@ describe('wallets', () => {
       lastFour: '9014',
       gradient: ['#A770EF', '#CF5BD3'],
     });
-    expect(Number.isInteger(result.data.wallets[0]!.id)).toBe(true);
+    expect(typeof result.data.wallets[0]!.id).toBe('string');
+    expect(result.data.wallets[0]!.id.length).toBeGreaterThan(8);
     expect(result.data.wallets).toHaveLength(4);
   });
 
@@ -94,7 +95,7 @@ describe('wallets', () => {
 
   it('updates a wallet, preserving id and previous last four', () => {
     const data = base();
-    const result = updateWallet(data, 2, {
+    const result = updateWallet(data, 'w2', {
       name: 'GCash Main',
       balance: 350.5,
       type: 'wallet',
@@ -103,9 +104,9 @@ describe('wallets', () => {
       currency: 'PHP',
     });
     expect(result.error).toBeUndefined();
-    const wallet = result.data.wallets.find((item) => item.id === 2)!;
+    const wallet = result.data.wallets.find((item) => item.id === 'w2')!;
     expect(wallet).toMatchObject({ name: 'GCash Main', balance: 350.5, lastFour: '4821' });
-    expect(updateWallet(data, 99, {
+    expect(updateWallet(data, 'missing', {
       name: 'x',
       balance: 1,
       type: 'cash',
@@ -114,26 +115,27 @@ describe('wallets', () => {
     }).error).toBeTruthy();
   });
 
-  it('deletes a wallet but keeps its transactions', () => {
+  it('archives a wallet but keeps its transactions', () => {
     const data: BudgetData = {
       ...base(),
       transactions: [
-        { id: 10, amount: 50, type: 'expense', category: 'Dining', accountId: 1, merchant: 'Cafe', date: NOW.toISOString() },
+        { id: 'tx10', amount: 50, type: 'expense', category: 'Dining', accountId: 'w1', merchant: 'Cafe', date: NOW.toISOString() },
       ],
     };
-    const result = deleteWallet(data, 1);
-    expect(result.data.wallets.map((wallet) => wallet.id)).toEqual([2, 3]);
+    const result = deleteWallet(data, 'w1');
+    expect(result.data.wallets.map((wallet) => wallet.id)).toEqual(['w1', 'w2', 'w3']);
+    expect(result.data.wallets.find((wallet) => wallet.id === 'w1')?.archived).toBe(true);
     expect(result.data.transactions).toHaveLength(1);
-    expect(deleteWallet(data, 404).error).toBeTruthy();
+    expect(deleteWallet(data, 'missing').error).toBeTruthy();
   });
 });
 
 describe('transactions', () => {
   it('rejects invalid amounts, missing wallets and insufficient balances', () => {
     const data = base();
-    expect(addTransaction(data, { type: 'expense', amount: 0, accountId: 1, category: 'Dining', merchant: 'x' }).error).toBeTruthy();
-    expect(addTransaction(data, { type: 'expense', amount: 10, accountId: 99, category: 'Dining', merchant: 'x' }).error).toBeTruthy();
-    const tooMuch = addTransaction(data, { type: 'expense', amount: 1500, accountId: 1, category: 'Dining', merchant: 'x' });
+    expect(addTransaction(data, { type: 'expense', amount: 0, accountId: 'w1', category: 'Dining', merchant: 'x' }).error).toBeTruthy();
+    expect(addTransaction(data, { type: 'expense', amount: 10, accountId: 'missing', category: 'Dining', merchant: 'x' }).error).toBeTruthy();
+    const tooMuch = addTransaction(data, { type: 'expense', amount: 1500, accountId: 'w1', category: 'Dining', merchant: 'x' });
     expect(tooMuch.error).toMatch(/Insufficient balance/);
     expect(tooMuch.data).toBe(data);
   });
@@ -142,7 +144,7 @@ describe('transactions', () => {
     const result = addTransaction(base(), {
       type: 'expense',
       amount: 250.5,
-      accountId: 2,
+      accountId: 'w2',
       category: 'Dining',
       merchant: 'Jollibee',
     });
@@ -153,19 +155,19 @@ describe('transactions', () => {
     const result = addTransaction(base(), {
       type: 'expense',
       amount: 250.5,
-      accountId: 1,
+      accountId: 'w1',
       category: 'Dining',
       merchant: '  Jollibee  ',
       date: NOW.toISOString(),
     });
     expect(result.error).toBeUndefined();
-    expect(result.data.wallets.find((wallet) => wallet.id === 1)!.balance).toBe(749.5);
+    expect(result.data.wallets.find((wallet) => wallet.id === 'w1')!.balance).toBe(749.5);
     expect(result.data.transactions[0]).toMatchObject({
       type: 'expense',
       amount: 250.5,
       category: 'Dining',
       merchant: 'Jollibee',
-      accountId: 1,
+      accountId: 'w1',
       date: NOW.toISOString(),
     });
   });
@@ -174,41 +176,41 @@ describe('transactions', () => {
     const result = addTransaction(base(), {
       type: 'income',
       amount: 8500,
-      accountId: 1,
+      accountId: 'w1',
       category: 'Salary',
       merchant: 'Payroll',
     });
-    expect(result.data.wallets.find((wallet) => wallet.id === 1)!.balance).toBe(9500);
+    expect(result.data.wallets.find((wallet) => wallet.id === 'w1')!.balance).toBe(9500);
   });
 
   it('lets credit cards go below zero', () => {
     const result = addTransaction(base(), {
       type: 'expense',
       amount: 400,
-      accountId: 3,
+      accountId: 'w3',
       category: 'Shopping',
       merchant: 'Mall',
     });
     expect(result.error).toBeUndefined();
-    expect(result.data.wallets.find((wallet) => wallet.id === 3)!.balance).toBe(-400);
+    expect(result.data.wallets.find((wallet) => wallet.id === 'w3')!.balance).toBe(-400);
   });
 
   it('transfers between wallets and records the destination', () => {
     const result = addTransaction(base(), {
       type: 'transfer',
       amount: 300,
-      accountId: 1,
-      toAccountId: 2,
+      accountId: 'w1',
+      toAccountId: 'w2',
       category: 'Dining',
       merchant: '',
     });
     expect(result.error).toBeUndefined();
-    expect(result.data.wallets.find((wallet) => wallet.id === 1)!.balance).toBe(700);
-    expect(result.data.wallets.find((wallet) => wallet.id === 2)!.balance).toBe(500);
+    expect(result.data.wallets.find((wallet) => wallet.id === 'w1')!.balance).toBe(700);
+    expect(result.data.wallets.find((wallet) => wallet.id === 'w2')!.balance).toBe(500);
     expect(result.data.transactions[0]).toMatchObject({
       type: 'transfer',
       category: 'Transfer',
-      toAccountId: 2,
+      toAccountId: 'w2',
       merchant: 'Transfer to GCash Wallet',
     });
   });
@@ -217,8 +219,8 @@ describe('transactions', () => {
     const same = addTransaction(base(), {
       type: 'transfer',
       amount: 10,
-      accountId: 1,
-      toAccountId: 1,
+      accountId: 'w1',
+      toAccountId: 'w1',
       category: 'Transfer',
       merchant: '',
     });
@@ -226,8 +228,8 @@ describe('transactions', () => {
     const missing = addTransaction(base(), {
       type: 'transfer',
       amount: 10,
-      accountId: 1,
-      toAccountId: 42,
+      accountId: 'w1',
+      toAccountId: 'missing',
       category: 'Transfer',
       merchant: '',
     });
@@ -236,26 +238,26 @@ describe('transactions', () => {
 
   it('reverses expense, income and both sides of a transfer on delete', () => {
     let data = base();
-    data = addTransaction(data, { type: 'expense', amount: 100, accountId: 1, category: 'Dining', merchant: 'A' }).data;
-    data = addTransaction(data, { type: 'income', amount: 500, accountId: 1, category: 'Salary', merchant: 'B' }).data;
-    data = addTransaction(data, { type: 'transfer', amount: 300, accountId: 1, toAccountId: 2, category: 'Transfer', merchant: '' }).data;
-    expect(data.wallets.find((wallet) => wallet.id === 1)!.balance).toBe(1100);
-    expect(data.wallets.find((wallet) => wallet.id === 2)!.balance).toBe(500);
+    data = addTransaction(data, { type: 'expense', amount: 100, accountId: 'w1', category: 'Dining', merchant: 'A' }).data;
+    data = addTransaction(data, { type: 'income', amount: 500, accountId: 'w1', category: 'Salary', merchant: 'B' }).data;
+    data = addTransaction(data, { type: 'transfer', amount: 300, accountId: 'w1', toAccountId: 'w2', category: 'Transfer', merchant: '' }).data;
+    expect(data.wallets.find((wallet) => wallet.id === 'w1')!.balance).toBe(1100);
+    expect(data.wallets.find((wallet) => wallet.id === 'w2')!.balance).toBe(500);
 
     const transfer = data.transactions.find((tx) => tx.type === 'transfer')!;
     const afterTransfer = deleteTransaction(data, transfer.id);
     expect(afterTransfer.error).toBeUndefined();
-    expect(afterTransfer.data.wallets.find((wallet) => wallet.id === 1)!.balance).toBe(1400);
-    expect(afterTransfer.data.wallets.find((wallet) => wallet.id === 2)!.balance).toBe(200);
+    expect(afterTransfer.data.wallets.find((wallet) => wallet.id === 'w1')!.balance).toBe(1400);
+    expect(afterTransfer.data.wallets.find((wallet) => wallet.id === 'w2')!.balance).toBe(200);
 
     const expense = afterTransfer.data.transactions.find((tx) => tx.type === 'expense')!;
     const afterExpense = deleteTransaction(afterTransfer.data, expense.id);
-    expect(afterExpense.data.wallets.find((wallet) => wallet.id === 1)!.balance).toBe(1500);
+    expect(afterExpense.data.wallets.find((wallet) => wallet.id === 'w1')!.balance).toBe(1500);
 
     const income = afterExpense.data.transactions.find((tx) => tx.type === 'income')!;
     const afterIncome = deleteTransaction(afterExpense.data, income.id);
-    expect(afterIncome.data.wallets.find((wallet) => wallet.id === 1)!.balance).toBe(1000);
-    expect(deleteTransaction(data, 404).error).toBeTruthy();
+    expect(afterIncome.data.wallets.find((wallet) => wallet.id === 'w1')!.balance).toBe(1000);
+    expect(deleteTransaction(data, 'missing').error).toBeTruthy();
   });
 });
 
@@ -264,19 +266,19 @@ describe('reminders', () => {
 
   it('validates and adds a reminder', () => {
     const data = base();
-    expect(addReminder(data, { name: '', amount: 10, dueDate: future, category: 'subscription', accountId: 1, autoRenew: false, icon: 'movie' }, NOW).error).toBeTruthy();
-    expect(addReminder(data, { name: 'Netflix', amount: 0, dueDate: future, category: 'subscription', accountId: 1, autoRenew: false, icon: 'movie' }, NOW).error).toBeTruthy();
-    expect(addReminder(data, { name: 'Netflix', amount: 10, dueDate: '2027-01-10', category: 'subscription', accountId: 1, autoRenew: false, icon: 'movie' }, NOW).error).toMatch(/today or a future date/);
-    expect(addReminder(data, { name: 'Netflix', amount: 10, dueDate: future, category: 'subscription', accountId: 99, autoRenew: false, icon: 'movie' }, NOW).error).toBeTruthy();
+    expect(addReminder(data, { name: '', amount: 10, dueDate: future, category: 'subscription', accountId: 'w1', autoRenew: false, icon: 'movie' }, NOW).error).toBeTruthy();
+    expect(addReminder(data, { name: 'Netflix', amount: 0, dueDate: future, category: 'subscription', accountId: 'w1', autoRenew: false, icon: 'movie' }, NOW).error).toBeTruthy();
+    expect(addReminder(data, { name: 'Netflix', amount: 10, dueDate: '2027-01-10', category: 'subscription', accountId: 'w1', autoRenew: false, icon: 'movie' }, NOW).error).toMatch(/today or a future date/);
+    expect(addReminder(data, { name: 'Netflix', amount: 10, dueDate: future, category: 'subscription', accountId: 'missing', autoRenew: false, icon: 'movie' }, NOW).error).toBeTruthy();
 
-    const ok = addReminder(data, { name: ' Netflix ', amount: 549.999, dueDate: future, category: 'subscription', accountId: 2, autoRenew: true, icon: 'movie' }, NOW);
+    const ok = addReminder(data, { name: ' Netflix ', amount: 549.999, dueDate: future, category: 'subscription', accountId: 'w2', autoRenew: true, icon: 'movie' }, NOW);
     expect(ok.error).toBeUndefined();
     expect(ok.data.reminders[0]).toMatchObject({
       name: 'Netflix',
       amount: 550,
       dueDate: future,
       category: 'subscription',
-      accountId: 2,
+      accountId: 'w2',
       autoRenew: true,
       isPaid: false,
       icon: 'movie',
@@ -284,12 +286,12 @@ describe('reminders', () => {
   });
 
   it('marks a reminder paid: deducts the wallet, logs a Bills expense and renews monthly', () => {
-    let data = addReminder(base(), { name: 'Netflix', amount: 550, dueDate: '2027-01-31', category: 'subscription', accountId: 2, autoRenew: true, icon: 'movie' }, NOW).data;
+    let data = addReminder(base(), { name: 'Netflix', amount: 550, dueDate: '2027-01-31', category: 'subscription', accountId: 'w2', autoRenew: true, icon: 'movie' }, NOW).data;
     const result = markReminderPaid(data, data.reminders[0]!.id, NOW);
     expect(result.error).toBeUndefined();
-    expect(result.data.wallets.find((wallet) => wallet.id === 2)!.balance).toBe(-350);
+    expect(result.data.wallets.find((wallet) => wallet.id === 'w2')!.balance).toBe(-350);
     expect(result.warning).toMatch(/GCash Wallet is now/);
-    expect(result.data.transactions[0]).toMatchObject({ type: 'expense', amount: 550, category: 'Bills', merchant: 'Netflix', accountId: 2 });
+    expect(result.data.transactions[0]).toMatchObject({ type: 'expense', amount: 550, category: 'Bills', merchant: 'Netflix', accountId: 'w2' });
     const paid = result.data.reminders.find((reminder) => reminder.isPaid)!;
     expect(paid.paidDate).toBe(NOW.toISOString());
     const renewed = result.data.reminders.find((reminder) => !reminder.isPaid)!;
@@ -302,16 +304,16 @@ describe('reminders', () => {
     const data: BudgetData = {
       ...base(),
       reminders: [
-        { id: 50, name: 'Rent', amount: 100, dueDate: '2026-11-10', category: 'rent', accountId: 1, autoRenew: true, isPaid: false, icon: 'home' },
+        { id: 'r50', name: 'Rent', amount: 100, dueDate: '2026-11-10', category: 'rent', accountId: 'w1', autoRenew: true, isPaid: false, icon: 'home' },
       ],
     };
-    const result = markReminderPaid(data, 50, NOW);
+    const result = markReminderPaid(data, 'r50', NOW);
     const renewed = result.data.reminders.find((reminder) => !reminder.isPaid)!;
     expect(renewed.dueDate).toBe('2027-02-10');
   });
 
   it('does not renew one-off reminders, errors on double pay and handles missing wallets', () => {
-    let data = addReminder(base(), { name: 'Water', amount: 80, dueDate: future, category: 'utility', accountId: 1, autoRenew: false, icon: 'water' }, NOW).data;
+    let data = addReminder(base(), { name: 'Water', amount: 80, dueDate: future, category: 'utility', accountId: 'w1', autoRenew: false, icon: 'water' }, NOW).data;
     const first = markReminderPaid(data, data.reminders[0]!.id, NOW);
     expect(first.warning).toBeUndefined();
     expect(first.data.reminders).toHaveLength(1);
@@ -320,16 +322,16 @@ describe('reminders', () => {
 
     const orphan: BudgetData = {
       ...base(),
-      reminders: [{ id: 51, name: 'Orphan', amount: 10, dueDate: future, category: 'other', accountId: 404, autoRenew: false, isPaid: false, icon: 'receipt' }],
+      reminders: [{ id: 'r51', name: 'Orphan', amount: 10, dueDate: future, category: 'other', accountId: 'missing', autoRenew: false, isPaid: false, icon: 'receipt' }],
     };
-    const orphanResult = markReminderPaid(orphan, 51, NOW);
+    const orphanResult = markReminderPaid(orphan, 'r51', NOW);
     expect(orphanResult.error).toBeUndefined();
     expect(orphanResult.data.reminders[0]!.isPaid).toBe(true);
     expect(orphanResult.data.transactions).toHaveLength(0);
   });
 
   it('snoozes, wakes and deletes reminders', () => {
-    let data = addReminder(base(), { name: 'Spotify', amount: 185, dueDate: future, category: 'subscription', accountId: 1, autoRenew: true, icon: 'music' }, NOW).data;
+    let data = addReminder(base(), { name: 'Spotify', amount: 185, dueDate: future, category: 'subscription', accountId: 'w1', autoRenew: true, icon: 'music' }, NOW).data;
     const id = data.reminders[0]!.id;
     const snoozed = snoozeReminder(data, id, 3, NOW);
     expect(snoozed.data.reminders[0]!.snoozedUntil).toBe('2027-01-18');
@@ -354,6 +356,6 @@ describe('sample data', () => {
       expect(reminder.dueDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
     const data: BudgetData = { ...emptyData(), ...sample };
-    expect(addTransaction(data, { type: 'expense', amount: 10, accountId: 1002, category: 'Dining', merchant: 'Test' }).error).toBeUndefined();
+    expect(addTransaction(data, { type: 'expense', amount: 10, accountId: 'wallet-gcash', category: 'Dining', merchant: 'Test' }).error).toBeUndefined();
   });
 });

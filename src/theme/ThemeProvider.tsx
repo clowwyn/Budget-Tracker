@@ -17,7 +17,6 @@ interface ThemeContextValue {
   setTheme: (theme: ThemePreference) => void;
 }
 
-const STORAGE_KEY = 'bloom-theme';
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function systemPrefersDark(): boolean {
@@ -31,19 +30,9 @@ function resolveTheme(theme: ThemePreference): ResolvedTheme {
   return theme;
 }
 
-function readStoredTheme(): ThemePreference {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw === 'light' || raw === 'dark' || raw === 'system') return raw;
-  } catch {
-    // ignore
-  }
-  return 'system';
-}
-
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemePreference>(readStoredTheme);
-  const [resolved, setResolved] = useState<ResolvedTheme>(() => resolveTheme(theme));
+  const [theme, setThemeState] = useState<ThemePreference>('system');
+  const [resolved, setResolved] = useState<ResolvedTheme>(() => resolveTheme('system'));
 
   useEffect(() => {
     const root = document.documentElement;
@@ -69,11 +58,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const setTheme = useCallback((next: ThemePreference) => {
     setThemeState(next);
     setResolved(resolveTheme(next));
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // ignore
-    }
   }, []);
 
   const value = useMemo(() => ({ theme, resolved, setTheme }), [theme, resolved, setTheme]);

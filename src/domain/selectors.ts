@@ -1,13 +1,24 @@
 import { daysUntil, formatMonthShort, todayKey } from '@/lib/date';
-import { roundMoney, type CurrencyCode } from '@/lib/format';
+import {
+  currencyDecimals,
+  roundMoney,
+  SUPPORTED_CURRENCIES,
+  type CurrencyCode,
+} from '@/lib/format';
 import type { Reminder, Transaction, Wallet } from './types';
 
 export function walletCurrency(wallet?: Pick<Wallet, 'currency'>): CurrencyCode {
   return wallet?.currency ?? 'PHP';
 }
 
+export function activeWallets(wallets: Wallet[]): Wallet[] {
+  return wallets.filter((wallet) => !wallet.archived);
+}
+
 export function totalBalance(wallets: Wallet[]): number {
-  return roundMoney(wallets.reduce((sum, wallet) => sum + wallet.balance, 0));
+  return roundMoney(
+    activeWallets(wallets).reduce((sum, wallet) => sum + wallet.balance, 0),
+  );
 }
 
 export interface CurrencyTotal {
@@ -16,28 +27,24 @@ export interface CurrencyTotal {
   wallets: number;
 }
 
-/** Totals per currency (PHP, USD, JPY order) so mixed-currency wallets stay honest. */
+/** Totals per currency (PHP, USD, JPY first, then supported order). */
 export function currencyTotals(wallets: Wallet[]): CurrencyTotal[] {
   const map = new Map<string, { total: number; wallets: number }>();
-  for (const wallet of wallets) {
+  for (const wallet of activeWallets(wallets)) {
     const currency = walletCurrency(wallet);
     const entry = map.get(currency) ?? { total: 0, wallets: 0 };
     entry.total += wallet.balance;
     entry.wallets += 1;
     map.set(currency, entry);
   }
-  const order = ['PHP', 'USD', 'JPY'];
+  const order = Array.from(new Set(['PHP', 'USD', 'JPY', ...SUPPORTED_CURRENCIES]));
   return Array.from(map.entries())
     .map(([currency, value]) => ({
       currency,
-      total: roundMoney(value.total),
+      total: roundMoney(value.total, currencyDecimals(currency)),
       wallets: value.wallets,
     }))
-    .sort((a, b) => {
-      const ai = order.indexOf(a.currency);
-      const bi = order.indexOf(b.currency);
-      return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
-    });
+    .sort((a, b) => order.indexOf(a.currency) - order.indexOf(b.currency));
 }
 
 export function currentMonth(now: Date = new Date()): { year: number; month: number } {
@@ -178,16 +185,16 @@ export function cashflowSeries(
 export function sortedTransactions(transactions: Transaction[]): Transaction[] {
   return [...transactions].sort((a, b) => {
     const diff = new Date(b.date).getTime() - new Date(a.date).getTime();
-    return diff !== 0 ? diff : b.id - a.id;
+    return diff !== 0 ? diff : b.id.localeCompare(a.id);
   });
 }
 
-export function walletName(wallets: Wallet[], id: number | undefined): string {
+export function walletName(wallets: Wallet[], id?: string): string {
   if (id == null) return 'Wallet';
   return wallets.find((wallet) => wallet.id === id)?.name ?? 'Deleted wallet';
 }
 
-export function walletById(wallets: Wallet[], id: number | undefined): Wallet | undefined {
+export function walletById(wallets: Wallet[], id?: string): Wallet | undefined {
   if (id == null) return undefined;
   return wallets.find((wallet) => wallet.id === id);
 }

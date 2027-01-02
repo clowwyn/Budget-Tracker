@@ -44,7 +44,7 @@ export default defineConfig({
         name: 'Bloom Budget — Personal Finance',
         short_name: 'Bloom',
         description:
-          'A local-first personal budget tracker for wallets, transactions and monthly bill reminders. Your data stays on your device.',
+          'A calm, cloud-backed personal budget tracker for wallets, transactions and monthly bill reminders. Synced securely with Supabase.',
         lang: 'en',
         theme_color: '#0d0c10',
         background_color: '#0d0c10',

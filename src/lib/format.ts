@@ -1,25 +1,25 @@
-export type CurrencyCode = 'PHP' | 'USD' | 'JPY';
+import { currencyDecimals, currencySymbol } from '@/lib/currency';
 
-export const CURRENCY_META: Record<
-  CurrencyCode,
-  { symbol: string; name: string; locale: string; decimals: number }
-> = {
-  PHP: { symbol: '₱', name: 'Philippine Peso', locale: 'en-PH', decimals: 2 },
-  USD: { symbol: '$', name: 'US Dollar', locale: 'en-US', decimals: 2 },
-  JPY: { symbol: '¥', name: 'Japanese Yen', locale: 'ja-JP', decimals: 2 },
-};
+export type { CurrencyCode } from '@/lib/currency';
+export {
+  CURRENCIES,
+  CURRENCY_META,
+  CURRENCY_REGIONS,
+  CURRENCY_REGION_LABELS,
+  SUPPORTED_CURRENCIES,
+  currencyDecimals,
+  currencyMeta,
+  currencySymbol,
+  isCurrencyCode,
+  searchCurrencies,
+  type CurrencyMeta,
+  type CurrencyRegion,
+} from '@/lib/currency';
 
-export const SUPPORTED_CURRENCIES: CurrencyCode[] = ['PHP', 'USD', 'JPY'];
-
-export function currencySymbol(currency?: string): string {
-  if (currency === 'USD') return '$';
-  if (currency === 'JPY') return '¥';
-  return '₱';
-}
-
-/** Round to the nearest cent (avoids binary floating point drift). */
-export function roundMoney(amount: number): number {
-  const rounded = Math.round((amount + Number.EPSILON) * 100) / 100;
+/** Round to the currency's minor unit (default cents), avoiding float drift. */
+export function roundMoney(amount: number, decimals = 2): number {
+  const factor = 10 ** decimals;
+  const rounded = Math.round((amount + Number.EPSILON) * factor) / factor;
   return Object.is(rounded, -0) ? 0 : rounded;
 }
 
@@ -41,7 +41,7 @@ export function formatMoney(
   currency: string = 'PHP',
   options: FormatMoneyOptions = {},
 ): string {
-  const decimals = options.decimals ?? 2;
+  const decimals = options.decimals ?? currencyDecimals(currency);
   const value = Number.isFinite(amount) ? amount : 0;
   const abs = Math.abs(value);
   const body = `${currencySymbol(currency)}${formatNumber(abs, decimals)}`;
@@ -58,21 +58,30 @@ export function parseAmount(input: string): number {
 }
 
 /**
- * Live-format a money input as the user types: thousands separators, at most
- * two decimals, optional leading minus (for a credit balance).
+ * Live-format a money input as the user types: thousands separators, up to the
+ * currency's minor-unit precision, optional leading minus (for credit balance).
  */
-export function formatAmountInput(raw: string, allowNegative = false): string {
+export function formatAmountInput(
+  raw: string,
+  allowNegative = false,
+  decimals = 2,
+): string {
   let text = raw.replace(/,/g, '');
   const negative = allowNegative && text.trimStart().startsWith('-');
   text = text.replace(/[^\d.]/g, '');
-  const firstDot = text.indexOf('.');
-  if (firstDot >= 0) {
-    const whole = text.slice(0, firstDot);
-    const fraction = text.slice(firstDot + 1).replace(/\./g, '').slice(0, 2);
-    text = `${whole}.${fraction}`;
+  const maxDecimals = Math.max(0, decimals);
+  let wholeRaw = text;
+  let fraction: string | undefined;
+  if (maxDecimals > 0) {
+    const firstDot = text.indexOf('.');
+    if (firstDot >= 0) {
+      wholeRaw = text.slice(0, firstDot);
+      fraction = text.slice(firstDot + 1).replace(/\./g, '').slice(0, maxDecimals);
+    }
+  } else {
+    wholeRaw = text.replace(/\./g, '');
   }
-  const [wholeRaw, fraction] = text.split('.');
-  let whole = (wholeRaw ?? '').replace(/^0+(?=\d)/, '');
+  let whole = wholeRaw.replace(/^0+(?=\d)/, '');
   if (whole === '' && fraction === undefined) return '';
   if (whole === '') whole = '0';
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -84,3 +93,4 @@ export function formatPercent(value: number, decimals = 1): string {
   if (!Number.isFinite(value)) return '0%';
   return `${value > 0 ? '+' : ''}${value.toFixed(decimals)}%`;
 }
+

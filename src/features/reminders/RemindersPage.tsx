@@ -113,9 +113,9 @@ export function RemindersPage({ autoOpenAdd = false, onAutoOpenHandled }: Remind
     setDialogOpen(true);
   };
 
-  const handlePay = () => {
+  const handlePay = async () => {
     if (!payTarget) return;
-    const result = markReminderPaid(payTarget.id);
+    const result = await markReminderPaid(payTarget.id);
     if (result.error) {
       toast({ title: 'Could not mark as paid', description: result.error, tone: 'error' });
     } else if (result.warning) {
@@ -135,8 +135,8 @@ export function RemindersPage({ autoOpenAdd = false, onAutoOpenHandled }: Remind
     setPayTarget(null);
   };
 
-  const handleSnooze = (reminder: Reminder) => {
-    const result = snoozeReminder(reminder.id, 3);
+  const handleSnooze = async (reminder: Reminder) => {
+    const result = await snoozeReminder(reminder.id, 3);
     if (result.error) {
       toast({ title: 'Could not snooze', description: result.error, tone: 'error' });
     } else {
@@ -144,8 +144,8 @@ export function RemindersPage({ autoOpenAdd = false, onAutoOpenHandled }: Remind
     }
   };
 
-  const handleWake = (reminder: Reminder) => {
-    const result = wakeReminder(reminder.id);
+  const handleWake = async (reminder: Reminder) => {
+    const result = await wakeReminder(reminder.id);
     if (result.error) {
       toast({ title: 'Could not wake reminder', description: result.error, tone: 'error' });
     } else {
@@ -153,9 +153,9 @@ export function RemindersPage({ autoOpenAdd = false, onAutoOpenHandled }: Remind
     }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteTarget) return;
-    const result = deleteReminder(deleteTarget.id);
+    const result = await deleteReminder(deleteTarget.id);
     if (result.error) {
       toast({ title: 'Could not delete', description: result.error, tone: 'error' });
     } else {
@@ -332,8 +332,8 @@ export function RemindersPage({ autoOpenAdd = false, onAutoOpenHandled }: Remind
                     fallbackCurrency={currency}
                     now={now}
                     onPay={() => setPayTarget(reminder)}
-                    onSnooze={() => handleSnooze(reminder)}
-                    onWake={() => handleWake(reminder)}
+                    onSnooze={() => void handleSnooze(reminder)}
+                    onWake={() => void handleWake(reminder)}
                     onDelete={() => setDeleteTarget(reminder)}
                   />
                 ))}
@@ -382,7 +382,7 @@ export function RemindersPage({ autoOpenAdd = false, onAutoOpenHandled }: Remind
       <ConfirmDialog
         open={payTarget !== null}
         onClose={() => setPayTarget(null)}
-        onConfirm={handlePay}
+        onConfirm={() => void handlePay()}
         tone="default"
         title={payTarget ? `Mark ${payTarget.name} as paid?` : 'Mark as paid?'}
         description={
@@ -408,7 +408,7 @@ export function RemindersPage({ autoOpenAdd = false, onAutoOpenHandled }: Remind
       <ConfirmDialog
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
-        onConfirm={handleDelete}
+        onConfirm={() => void handleDelete()}
         title={deleteTarget ? `Delete ${deleteTarget.name}?` : 'Delete reminder?'}
         description="This removes the reminder from your calendar. Past transactions stay untouched."
         confirmLabel="Delete reminder"

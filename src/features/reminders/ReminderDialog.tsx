@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -8,10 +8,17 @@ import { useToast } from '@/components/ui/toast';
 import { REMINDER_CATEGORIES, REMINDER_ICON_KEYS } from '@/data/categories';
 import { reminderIcon } from '@/data/wallets';
 import { addDays, isValidDateKey, toDateKey, todayKey } from '@/lib/date';
-import { currencySymbol, formatAmountInput, formatMoney, parseAmount } from '@/lib/format';
+import {
+  currencyDecimals,
+  currencySymbol,
+  formatAmountInput,
+  formatMoney,
+  parseAmount,
+} from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useBudget } from '@/store/BudgetProvider';
 import type { ReminderCategory } from '@/domain/types';
+import { activeWallets } from '@/domain/selectors';
 import { WalletTile } from '@/features/shared/parts';
 
 interface ReminderDialogProps {
@@ -24,16 +31,17 @@ interface ReminderDialogProps {
 export function ReminderDialog({ open, onClose, initialDate }: ReminderDialogProps) {
   const { data, addReminder } = useBudget();
   const { toast } = useToast();
-  const wallets = data.wallets;
+  const wallets = useMemo(() => activeWallets(data.wallets), [data.wallets]);
 
   const [name, setName] = useState('');
   const [amountText, setAmountText] = useState('');
   const [dueDate, setDueDate] = useState(() => toDateKey(addDays(new Date(), 3)));
   const [category, setCategory] = useState<ReminderCategory>('subscription');
-  const [accountId, setAccountId] = useState<number | null>(null);
+  const [accountId, setAccountId] = useState<string | null>(null);
   const [autoRenew, setAutoRenew] = useState(false);
   const [icon, setIcon] = useState('movie');
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -55,7 +63,8 @@ export function ReminderDialog({ open, onClose, initialDate }: ReminderDialogPro
   const currency = selectedWallet?.currency ?? data.settings.primaryCurrency;
   const today = todayKey();
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (saving) return;
     if (!accountId) {
       setError('Choose the wallet this bill is paid from.');
       return;
@@ -69,25 +78,30 @@ export function ReminderDialog({ open, onClose, initialDate }: ReminderDialogPro
       setError('Give this bill a name.');
       return;
     }
-    const result = addReminder({
-      name,
-      amount,
-      dueDate,
-      category,
-      accountId,
-      autoRenew,
-      icon,
-    });
-    if (result.error) {
-      setError(result.error);
-      return;
+    setSaving(true);
+    try {
+      const result = await addReminder({
+        name,
+        amount,
+        dueDate,
+        category,
+        accountId,
+        autoRenew,
+        icon,
+      });
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      toast({
+        title: result.message ?? 'Reminder added.',
+        description: `${formatMoney(amount, currency)} · due ${dueDate}`,
+        tone: 'success',
+      });
+      onClose();
+    } finally {
+      setSaving(false);
     }
-    toast({
-      title: result.message ?? 'Reminder added.',
-      description: `${formatMoney(amount, currency)} · due ${dueDate}`,
-      tone: 'success',
-    });
-    onClose();
   };
 
   return (
@@ -99,11 +113,11 @@ export function ReminderDialog({ open, onClose, initialDate }: ReminderDialogPro
       size="lg"
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={wallets.length === 0}>
-            Add reminder
+          <Button onClick={() => void handleSave()} disabled={saving || wallets.length === 0}>
+            {saving ? 'Adding…' : 'Add reminder'}
           </Button>
         </>
       }
@@ -143,8 +157,16 @@ export function ReminderDialog({ open, onClose, initialDate }: ReminderDialogPro
                 <Input
                   id="reminder-amount"
                   value={amountText}
-                  onChange={(event) => setAmountText(formatAmountInput(event.target.value))}
-                  placeholder="0.00"
+                  onChange={(event) =>
+                    setAmountText(
+                      formatAmountInput(event.target.value, false, currencyDecimals(currency)),
+                    )
+                  }
+                  placeholder={
+                    currencyDecimals(currency) === 0
+                      ? '0'
+                      : `0.${'0'.repeat(currencyDecimals(currency))}`
+                  }
                   inputMode="decimal"
                   className="pl-8 font-mono tabular-nums"
                   autoComplete="off"

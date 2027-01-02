@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/progress';
 import { useToast } from '@/components/ui/toast';
 import type { Transaction, TransactionType } from '@/domain/types';
 import {
+  activeWallets,
   monthTotals,
   sortedTransactions,
   transactionInMonth,
@@ -55,6 +56,7 @@ export function TransactionsPage({ autoOpenAdd = false, onAutoOpenHandled }: Tra
     onAutoOpenHandled?.();
   }, [autoOpenAdd, onAutoOpenHandled]);
 
+  const liveWallets = useMemo(() => activeWallets(wallets), [wallets]);
   const monthTransactions = useMemo(
     () =>
       sortedTransactions(transactions).filter((tx) => transactionInMonth(tx, year, month)),
@@ -66,14 +68,14 @@ export function TransactionsPage({ autoOpenAdd = false, onAutoOpenHandled }: Tra
     [monthTransactions],
   );
 
-  const walletLabel = (id?: number) =>
+  const walletLabel = (id?: string) =>
     wallets.find((wallet) => wallet.id === id)?.name ?? 'Deleted wallet';
 
   const query = search.trim().toLowerCase();
   const filtered = monthTransactions.filter((tx) => {
     if (typeFilter !== 'all' && tx.type !== typeFilter) return false;
     if (walletFilter !== 'all') {
-      const id = Number(walletFilter);
+      const id = walletFilter;
       if (tx.accountId !== id && tx.toAccountId !== id) return false;
     }
     if (categoryFilter !== 'all' && tx.category !== categoryFilter) return false;
@@ -109,10 +111,10 @@ export function TransactionsPage({ autoOpenAdd = false, onAutoOpenHandled }: Tra
     setDialogOpen(true);
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteTarget) return;
     const wallet = wallets.find((item) => item.id === deleteTarget.accountId);
-    const result = deleteTransaction(deleteTarget.id);
+    const result = await deleteTransaction(deleteTarget.id);
     if (result.error) {
       toast({ title: 'Could not delete', description: result.error, tone: 'error' });
       return;
@@ -219,7 +221,7 @@ export function TransactionsPage({ autoOpenAdd = false, onAutoOpenHandled }: Tra
           onChange={(event) => setWalletFilter(event.target.value)}
         >
           <option value="all">All wallets</option>
-          {wallets.map((wallet) => (
+          {liveWallets.map((wallet) => (
             <option key={wallet.id} value={String(wallet.id)}>
               {wallet.name}
             </option>
@@ -380,7 +382,7 @@ export function TransactionsPage({ autoOpenAdd = false, onAutoOpenHandled }: Tra
       <ConfirmDialog
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
-        onConfirm={handleDelete}
+        onConfirm={() => void handleDelete()}
         title="Delete this transaction?"
         description={
           deleteTarget

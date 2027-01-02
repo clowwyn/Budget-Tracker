@@ -5,7 +5,7 @@ export type { CurrencyCode };
 export type WalletType = 'bank' | 'wallet' | 'cash' | 'credit' | 'debit';
 
 export interface Wallet {
-  id: number;
+  id: string;
   name: string;
   balance: number;
   type: WalletType;
@@ -15,18 +15,20 @@ export interface Wallet {
   lastFour?: string;
   currency?: CurrencyCode;
   createdAt?: string;
+  /** Archived wallets stay in history for transaction names, but are hidden from totals. */
+  archived?: boolean;
 }
 
 export type TransactionType = 'expense' | 'income' | 'transfer';
 
 export interface Transaction {
-  id: number;
+  id: string;
   amount: number;
   type: TransactionType;
   category: string;
-  accountId: number;
+  accountId: string;
   /** Destination wallet for transfers (added on the web so deletion reverses both sides). */
-  toAccountId?: number;
+  toAccountId?: string;
   merchant: string;
   /** ISO timestamp. */
   date: string;
@@ -35,13 +37,13 @@ export interface Transaction {
 export type ReminderCategory = 'subscription' | 'utility' | 'rent' | 'lifestyle' | 'other';
 
 export interface Reminder {
-  id: number;
+  id: string;
   name: string;
   amount: number;
   /** Local date key `YYYY-MM-DD`. */
   dueDate: string;
   category: ReminderCategory;
-  accountId: number;
+  accountId: string;
   autoRenew: boolean;
   isPaid: boolean;
   paidDate?: string;
@@ -92,8 +94,8 @@ export interface WalletInput {
 export interface TransactionInput {
   type: TransactionType;
   amount: number;
-  accountId: number;
-  toAccountId?: number | null;
+  accountId: string;
+  toAccountId?: string | null;
   category: string;
   merchant: string;
   date?: string;
@@ -104,7 +106,7 @@ export interface ReminderInput {
   amount: number;
   dueDate: string;
   category: ReminderCategory;
-  accountId: number;
+  accountId: string;
   autoRenew: boolean;
   icon: string;
 }

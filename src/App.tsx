@@ -1,11 +1,16 @@
 import { Capacitor } from '@capacitor/core';
 import { MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import bloomMark from '@/assets/bloom-mark.png';
+import { AuthProvider, useAuth } from '@/auth/AuthProvider';
+import { AuthScreen } from '@/auth/AuthScreen';
 import { AppShell, type QuickAction, type Route } from '@/components/layout/AppShell';
 import { BootSplash } from '@/components/layout/BootSplash';
 import { DownloadSheet } from '@/components/layout/DownloadSheet';
 import { LockScreen } from '@/components/layout/LockScreen';
 import { SetupFlow } from '@/components/layout/SetupFlow';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { ToastProvider } from '@/components/ui/toast';
 import { Dashboard } from '@/features/dashboard/Dashboard';
 import { RemindersPage } from '@/features/reminders/RemindersPage';
@@ -26,17 +31,76 @@ type EntryState = 'loading' | 'setup' | 'locked' | 'unlocked';
 
 const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const;
 
+function RedirectNotice({ message }: { message: string }) {
+  return (
+    <div className="app-bg flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
+      <img
+        src={bloomMark}
+        alt=""
+        draggable={false}
+        className="size-20 rounded-[24px] shadow-[0_24px_50px_-24px_rgb(0_0_0/0.6)]"
+      />
+      <div>
+        <p className="text-[16px] font-semibold tracking-[-0.02em] text-foreground">{message}</p>
+        <p className="mt-1 text-xs text-muted-foreground">Opening Bloom…</p>
+      </div>
+      <span className="mt-1 block h-[3px] w-24 overflow-hidden rounded-full bg-foreground/10">
+        <span className="block h-full w-1/2 animate-pulse rounded-full bg-primary" />
+      </span>
+    </div>
+  );
+}
+
+function CloudErrorScreen({
+  message,
+  onRetry,
+  onSignOut,
+}: {
+  message: string;
+  onRetry: () => void;
+  onSignOut: () => void;
+}) {
+  return (
+    <div className="app-bg flex min-h-dvh items-center justify-center px-5 py-8">
+      <Card className="w-full max-w-[420px] items-center gap-4 p-6 text-center">
+        <img src={bloomMark} alt="" draggable={false} className="size-14 rounded-2xl" />
+        <div>
+          <h1 className="text-[19px] font-semibold tracking-[-0.02em] text-foreground">
+            Could not load your data
+          </h1>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{message}</p>
+        </div>
+        <div className="flex w-full flex-col gap-2 sm:flex-row">
+          <Button className="w-full sm:flex-1" onClick={onRetry}>
+            Try again
+          </Button>
+          <Button variant="secondary" className="w-full sm:flex-1" onClick={onSignOut}>
+            Sign out
+          </Button>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
 function AppGate() {
-  const { ready, data } = useBudget();
+  const {
+    status: authStatus,
+    session,
+    welcomeNotice,
+    clearWelcomeNotice,
+    signOut,
+  } = useAuth();
+  const { ready, data, error: cloudError, reload } = useBudget();
   const { setTheme } = useTheme();
 
   const [entry, setEntry] = useState<EntryState>('loading');
   const [route, setRoute] = useState<Route>('dashboard');
   const [quickAdd, setQuickAdd] = useState<'transaction' | 'wallet' | 'reminder' | null>(null);
   const [downloadOpen, setDownloadOpen] = useState(false);
-  const initialised = useRef(false);
-  const themeSynced = useRef(false);
   const lastActiveRef = useRef(Date.now());
+  const entryForRef = useRef<string | null>(null);
+  const userId = session?.user?.id ?? null;
 
   /** Reset window scroll immediately (before paint) when the active screen changes. */
   const scrollToTop = useCallback(() => {
@@ -50,11 +114,11 @@ function AppGate() {
   }, []);
 
   useLayoutEffect(() => {
-    if (entry === 'loading') return;
+    if (authStatus !== 'ready') return;
     scrollToTop();
     const frame = window.requestAnimationFrame(scrollToTop);
     return () => window.cancelAnimationFrame(frame);
-  }, [entry, route, scrollToTop]);
+  }, [authStatus, route, entry, scrollToTop]);
 
   const lock = useCallback(() => {
     writeSessionUnlocked(false);
@@ -69,18 +133,35 @@ function AppGate() {
     setEntry('unlocked');
   }, []);
 
-  /* Decide the first screen once the local documents have loaded. A reload in
-     the same tab resumes unlocked; a new tab/session or an idle gap asks for
-     the PIN again. */
+  /* Show the "Email confirmed / Signed in" notice briefly, then redirect into the app. */
   useEffect(() => {
-    if (!ready || initialised.current) return;
-    initialised.current = true;
-    const settings = data.settings;
-    if (!settings.onboarded) {
+    if (authStatus !== 'ready') return;
+    if (!session) {
+      if (welcomeNotice) clearWelcomeNotice();
+      return;
+    }
+    if (!welcomeNotice) return;
+    const timer = window.setTimeout(clearWelcomeNotice, 1400);
+    return () => window.clearTimeout(timer);
+  }, [authStatus, clearWelcomeNotice, session, welcomeNotice]);
+
+  /* Decide setup / locked / unlocked once cloud data for this user is ready. */
+  useEffect(() => {
+    if (!userId || !ready) return;
+    if (!data.settings.onboarded) {
+      entryForRef.current = null;
       setEntry('setup');
-    } else if (!settings.pinHash) {
+      return;
+    }
+    const pinKey = `${userId}:${Boolean(data.settings.pinHash)}`;
+    if (entryForRef.current === pinKey) return;
+    entryForRef.current = pinKey;
+    if (!data.settings.pinHash) {
+      writeSessionUnlocked(true);
       setEntry('unlocked');
-    } else if (canResumeUnlocked()) {
+      return;
+    }
+    if (canResumeUnlocked()) {
       const now = Date.now();
       writeLastActive(now);
       lastActiveRef.current = now;
@@ -89,29 +170,25 @@ function AppGate() {
       writeSessionUnlocked(false);
       setEntry('locked');
     }
-  }, [ready, data.settings]);
+  }, [data.settings.onboarded, data.settings.pinHash, ready, userId]);
 
-  /* Restore the saved appearance preference once. */
   useEffect(() => {
-    if (!ready || themeSynced.current) return;
-    themeSynced.current = true;
-    setTheme(data.settings.theme);
-  }, [ready, data.settings.theme, setTheme]);
-
-  /* After a reset, data is wiped and onboarding starts over. */
-  useEffect(() => {
-    if (!ready) return;
-    if (!data.settings.onboarded) {
+    if (!session) {
+      entryForRef.current = null;
+      setEntry('loading');
       writeSessionUnlocked(false);
-      if (entry !== 'setup' && entry !== 'loading') setEntry('setup');
     }
-  }, [ready, data.settings.onboarded, entry]);
+  }, [session]);
 
-  /* Inactivity auto-lock: any pointer/key/wheel/touch/scroll activity resets
-     the timer; after five idle minutes (or returning to a tab that has been
-     idle longer than that) the PIN screen takes over again. */
+  /* Restore the saved appearance preference from Supabase settings. */
   useEffect(() => {
-    if (entry !== 'unlocked' || !data.settings.pinHash) return;
+    if (!ready || !session) return;
+    setTheme(data.settings.theme);
+  }, [data.settings.theme, ready, session, setTheme]);
+
+  /* Inactivity auto-lock while unlocked and a PIN is set. */
+  useEffect(() => {
+    if (!session || entry !== 'unlocked' || !data.settings.pinHash) return;
     let lastWrite = 0;
     const markActive = () => {
       const now = Date.now();
@@ -152,16 +229,15 @@ function AppGate() {
       document.removeEventListener('visibilitychange', onVisibility);
       writeLastActive(lastActiveRef.current);
     };
-  }, [entry, data.settings.pinHash, lock]);
+  }, [data.settings.pinHash, entry, lock, session]);
 
-  /* Local bill notifications while the app is unlocked (at most once a day each). */
+  /* Bill notifications while the app is unlocked (at most once a day each). */
   useEffect(() => {
-    if (entry !== 'unlocked' || !data.settings.notificationsEnabled) return;
+    if (!session || entry !== 'unlocked' || !data.settings.notificationsEnabled) return;
     notifyDueReminders(data.reminders, data.wallets, { enabled: true });
-  }, [entry, data.reminders, data.wallets, data.settings.notificationsEnabled]);
+  }, [data.reminders, data.settings.notificationsEnabled, data.wallets, entry, session]);
 
   const clearQuickAdd = useCallback(() => setQuickAdd(null), []);
-
   const navigate = useCallback(
     (next: Route) => {
       setRoute(next);
@@ -187,10 +263,35 @@ function AppGate() {
     [scrollToTop],
   );
 
-  if (!ready || entry === 'loading') return <BootSplash />;
-
   const canDownload = !Capacitor.isNativePlatform();
   const openDownload = canDownload ? () => setDownloadOpen(true) : undefined;
+
+  if (welcomeNotice && session) {
+    return <RedirectNotice message={welcomeNotice} />;
+  }
+
+  if (authStatus === 'loading') return <BootSplash />;
+
+  if (!session) {
+    return (
+      <>
+        <AuthScreen onOpenDownload={openDownload} />
+        <DownloadSheet open={downloadOpen} onClose={() => setDownloadOpen(false)} />
+      </>
+    );
+  }
+
+  if (cloudError && !ready) {
+    return (
+      <CloudErrorScreen
+        message={cloudError}
+        onRetry={() => void reload().catch(() => undefined)}
+        onSignOut={() => void signOut()}
+      />
+    );
+  }
+
+  if (!ready || entry === 'loading') return <BootSplash />;
 
   if (entry === 'setup') {
     return (
@@ -255,9 +356,11 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <ThemeProvider>
         <ToastProvider>
-          <BudgetProvider>
-            <AppGate />
-          </BudgetProvider>
+          <AuthProvider>
+            <BudgetProvider>
+              <AppGate />
+            </BudgetProvider>
+          </AuthProvider>
         </ToastProvider>
       </ThemeProvider>
     </MotionConfig>

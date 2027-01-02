@@ -1,9 +1,10 @@
 # Bloom Budget
 
-A calm, local-first personal budget tracker for **wallets, transactions and
+A calm, cloud-backed personal budget tracker for **wallets, transactions and
 monthly bill reminders** — now as a polished website + installable PWA and
-Android app, alongside the original Expo phone app. Your data stays on your
-device: no account, no bank login, no server.
+Android app, alongside the original Expo phone app. Sign in with Google or
+email; your data lives in Supabase and syncs across devices. PIN and biometric
+locks stay on the device.
 
 The web app uses the same stack and design language as **One Impostor** and
 **One Night**: Vite 8 + React 19 + TypeScript, Tailwind CSS v4 with shadcn/ui
@@ -38,8 +39,9 @@ semantic tokens, ReUI-style components, Motion animations, self-hosted
   plus PayPal, Wise and Cash (25 designs with official or custom logos and
   researched brand palettes; transparent PNG masters in `releases/cards/`),
   12 muted gradient fallbacks for Other and legacy wallets, currency (PHP /
-  USD / JPY), a refined SVG champagne-metal chip and last-four digits. Edit
-  or delete any wallet; balances stay in sync with transactions.
+  47 popular currencies with per-currency decimals, a refined SVG
+  champagne-metal chip and last-four digits. Edit or archive any wallet;
+  balances stay in sync with transactions.
 - **Transactions** — log expenses, income and transfers; category icon grid;
   wallet chips; transfers store both sides so deleting one restores both
   balances; search + type/wallet/category filters; monthly income / expense /
@@ -50,16 +52,16 @@ semantic tokens, ReUI-style components, Motion animations, self-hosted
   tap a day to filter. Mark paid deducts the wallet, logs a Bills expense and
   schedules next month (clamping 31st → 28th/29th); snooze 3 days; wake;
   delete. Monthly commitments / paid / upcoming totals with a progress bar.
-- **Settings** — profile name, Light / Dark / System theme, primary currency,
-  local browser notifications for bills due within 2 days, 4-digit PIN lock
-  (set/change/lock now; refreshing keeps the tab unlocked, while a new session
-  or 5 minutes of inactivity locks it again) plus optional biometric unlock
-  (native fingerprint/face prompt on Android, platform WebAuthn/passkey on
-  supported browsers), data & storage summary, **Export backup / Import
-  backup** (accepts web backups and the mobile app's export), reset app,
-  version & commit info.
-- **First-run** — a two-step welcome (name + primary currency, then theme +
-  optional PIN lock) with a feature tour on the side.
+- **Sign in** — Google OAuth (Gmail/Google account) with email + password
+  fallback, email confirmation (says “Email confirmed” and redirects), and
+  forgot-password email.
+- **Settings** — account email/provider and sign out, profile name, Light /
+  Dark / System theme, primary currency picker, local browser notifications,
+  4-digit PIN lock + optional biometric unlock (device-local), cloud data
+  summary, **Export backup / Import backup** (imports into Supabase), reset
+  cloud data, version & commit info.
+- **Onboarding** — after sign-up: name + primary currency, then theme + optional
+  PIN lock, all saved to `profiles` and `user_settings`.
 - **PWA** — installable, offline after first load, auto-updating service
   worker, maskable icons, Apple touch icon.
 - **Android app** — same web build bundled with Capacitor; works offline; web
@@ -76,7 +78,7 @@ npm run dev           # Vite dev server with HMR
 npm run build         # type-check + production build (dist/)
 npm run preview       # serve the production build
 npm run typecheck     # tsc --noEmit
-npm test              # Vitest: 41 tests for ledger, selectors, backups, formatting & PIN
+npm test              # Vitest: 46 tests for ledger, selectors, backups, currencies & PIN
 ```
 
 Optional Android rebuild (JDK 21+ and the Android SDK are required):
@@ -115,14 +117,13 @@ workspaces out of the upload.
 4. Deploy. `vercel.json` sets long-lived caching for hashed assets and no-cache
    for `sw.js` / `manifest.webmanifest`.
 
-**Cloud database:** the static deployment still serves the local-first app, so
-no cloud env vars are required for the site to work. The Postgres/Supabase schema
-for accounts, cloud sync and bank connections is in `supabase/migrations/` (with
-setup notes in `supabase/README.md`) and has been applied to the `bloom`
-Supabase project (`kusntdpmtnccjhcjcmhb`). Wiring the frontend/API to it is the
-next backend step; bank aggregator secrets will live in Vercel server env vars,
-never in Vite client variables. See `DATA_AND_SYNC.md` for the local-first
-export/import flow.
+**Cloud backend:** the app requires Vercel env vars **`VITE_SUPABASE_URL`** and
+**`VITE_SUPABASE_ANON_KEY`** (public publishable/anon key only). Supabase Auth
+handles Google OAuth + email/password; all wallets, transactions, reminders and
+settings live in Postgres with RLS. Set up the Google provider and redirect URLs
+as documented in `supabase/README.md`. Never put the service-role key, bank
+aggregator keys or token encryption key in Vite variables. See `DATA_AND_SYNC.md`
+for the data model and backup flow.
 
 The same `dist/` folder also works on any other static host — Netlify,
 Cloudflare Pages, GitHub Pages, Render Static Site, nginx — since `base` is
@@ -176,23 +177,22 @@ phones, so no option is hidden off-screen.
 
 ## Data & sync (the short version)
 
-- The web app stores four JSON documents in **IndexedDB** (`bloom-budget` →
-  `documents`): `wallets`, `transactions`, `reminders`, `settings`, with a
-  `localStorage` fallback. The phone app stores its own JSON documents in
-  **AsyncStorage**. Both are local "NoSQL" stores — nothing leaves the device.
-- **The website cannot read the phone's data automatically** (separate device
-  and storage sandbox). Use **Export Data Backup** in the mobile settings and
-  **Settings → Data & storage → Import backup** on the web. The web import also
-  accepts a raw AsyncStorage dump; PINs are never exported or imported.
-- **No database is deployed for this version.** The app is static, private and
-  offline-ready. If cross-device sync is wanted later, the recommended path is
-  a managed service such as Supabase (or Firestore) behind the existing
-  `BudgetProvider` / `src/storage/db.ts` layer. Full trade-offs, formats and a
-  rough effort estimate are in [`DATA_AND_SYNC.md`](./DATA_AND_SYNC.md).
-- **Speed:** the production build is one ~548 KB JS bundle (~167 KB gzip) and
-  ~104 KB CSS (~16 KB gzip); the service worker precaches the app, fonts,
-  icons and all 25 card artworks (~1.8 MB) so repeat opens are instant and
-  offline, with no API latency.
+- **Supabase is the source of truth.** Wallets, transactions, reminders,
+  profile and settings are stored in Supabase Postgres and loaded through the
+  authenticated browser client. `BudgetProvider` talks to `src/data/cloud.ts`;
+  there is no IndexedDB/localStorage ledger anymore.
+- **Auth:** Google OAuth is primary; email/password with email confirmation is
+  the fallback. Supabase Auth stores only its session token in browser storage.
+  PIN hashes and biometric flags stay device-local (`bloom-device-pin:<userId>`).
+  Signing out clears the app state and returns to the auth screen.
+- **Backups:** Settings can still export a portable JSON backup and import one
+  into Supabase (import replaces cloud wallets/transactions/reminders and uses
+  `affects_balance = false` for historical rows so balances do not double-count).
+- **Phone app:** the Expo phone app still uses its own local AsyncStorage; use
+  Export Data Backup there and Import backup on the web to move data over.
+- **Offline:** the PWA service worker still precaches the app shell, but data
+  screens need a network connection to reach Supabase. Full trade-offs are in
+  [`DATA_AND_SYNC.md`](./DATA_AND_SYNC.md).
 
 ## Project structure (web app)
 
@@ -215,11 +215,12 @@ src/features/reminders/    ReminderDialog, RemindersPage (with calendar)
 src/features/settings/     SettingsPage (+ PIN dialog, import/export)
 src/features/shared/       PageHeader, MonthNav, CategoryTile, WalletTile…
 src/domain/                types, pure ledger, selectors, backup (+ 3 test files)
-src/storage/db.ts          IndexedDB document store with localStorage fallback
-src/store/BudgetProvider.tsx  React context: state, actions, persistence
-src/theme/ThemeProvider.tsx   light/dark/system theme (localStorage + class)
+src/auth/                  AuthProvider (Google, email, confirmation) + AuthScreen
+src/data/cloud.ts          Supabase queries, row mappers, wallet archive, RPCs
+src/store/BudgetProvider.tsx  React context: Supabase state, async actions, local PIN
+src/theme/ThemeProvider.tsx   light/dark/system theme (settings synced to Supabase)
 src/data/                  categories, wallet gradients/institutions, icons
-src/lib/                   format, date, PIN hashing, motion, notifications, utils
+src/lib/                   format, currency registry, supabase client, date, PIN, notifications
 ```
 
 ### Domain rules worth knowing

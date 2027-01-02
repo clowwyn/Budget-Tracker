@@ -102,7 +102,9 @@ describe('import compatibility', () => {
     });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.backup.wallets.map((wallet) => wallet.id)).toEqual([5, 6]);
+    expect(result.backup.wallets.map((wallet) => wallet.id)[0]).toBe('5');
+    expect(result.backup.wallets[1]!.id).not.toBe('5');
+    expect(typeof result.backup.wallets[1]!.id).toBe('string');
     expect(result.backup.wallets[0]!.currency).toBe('PHP');
     expect(result.backup.reminders).toHaveLength(0);
   });

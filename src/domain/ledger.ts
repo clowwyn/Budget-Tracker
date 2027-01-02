@@ -11,7 +11,12 @@ import {
   toDateKey,
   todayKey,
 } from '@/lib/date';
-import { formatMoney, roundMoney, SUPPORTED_CURRENCIES } from '@/lib/format';
+import {
+  currencyDecimals,
+  formatMoney,
+  roundMoney,
+  SUPPORTED_CURRENCIES,
+} from '@/lib/format';
 import type {
   BudgetData,
   LedgerResult,
@@ -52,20 +57,20 @@ export function emptyData(settings: Settings = defaultSettings()): BudgetData {
   return { wallets: [], transactions: [], reminders: [], settings };
 }
 
-function maxId(data: Partial<BudgetData>): number {
-  let max = 0;
-  for (const item of data.wallets ?? []) if (Number.isFinite(item.id)) max = Math.max(max, item.id);
-  for (const item of data.transactions ?? []) {
-    if (Number.isFinite(item.id)) max = Math.max(max, item.id);
+/** Generate a UUID for a new ledger row (matches Supabase uuid primary keys). */
+export function newId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
   }
-  for (const item of data.reminders ?? []) {
-    if (Number.isFinite(item.id)) max = Math.max(max, item.id);
-  }
-  return max;
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+    const random = Math.floor(Math.random() * 16);
+    const value = char === 'x' ? random : (random & 0x3) | 0x8;
+    return value.toString(16);
+  });
 }
 
-function nextId(data: Partial<BudgetData>): number {
-  return Math.max(Date.now(), maxId(data) + 1);
+function nextId(_data?: Partial<BudgetData>): string {
+  return newId();
 }
 
 function randomLastFour(): string {
@@ -107,7 +112,7 @@ function buildWalletFields(input: WalletInput, fallbackLastFour?: string): Omit<
       : randomLastFour();
   return {
     name: input.name.trim(),
-    balance: roundMoney(input.balance),
+    balance: roundMoney(input.balance, currencyDecimals(input.currency)),
     type: input.type,
     institution: input.institution?.trim() || undefined,
     color: colors[0] ?? input.color ?? DEFAULT_WALLET_COLOR,
@@ -131,7 +136,7 @@ export function addWallet(data: BudgetData, input: WalletInput): LedgerResult {
   };
 }
 
-export function updateWallet(data: BudgetData, id: number, input: WalletInput): LedgerResult {
+export function updateWallet(data: BudgetData, id: string, input: WalletInput): LedgerResult {
   const existing = data.wallets.find((wallet) => wallet.id === id);
   if (!existing) return { data, error: 'That wallet no longer exists.' };
   const error = validateWalletInput(input);
@@ -150,12 +155,17 @@ export function updateWallet(data: BudgetData, id: number, input: WalletInput): 
   };
 }
 
-export function deleteWallet(data: BudgetData, id: number): LedgerResult {
+export function deleteWallet(data: BudgetData, id: string): LedgerResult {
   const existing = data.wallets.find((wallet) => wallet.id === id);
   if (!existing) return { data, error: 'That wallet no longer exists.' };
   return {
-    data: { ...data, wallets: data.wallets.filter((wallet) => wallet.id !== id) },
-    message: `${existing.name} removed. Its transactions are kept.`,
+    data: {
+      ...data,
+      wallets: data.wallets.map((wallet) =>
+        wallet.id === id ? { ...wallet, archived: true } : wallet,
+      ),
+    },
+    message: `${existing.name} archived. Its transactions are kept.`,
   };
 }
 
@@ -163,9 +173,17 @@ export function deleteWallet(data: BudgetData, id: number): LedgerResult {
 /* Transactions                                                               */
 /* -------------------------------------------------------------------------- */
 
-function applyBalanceDelta(wallets: Wallet[], accountId: number, delta: number): Wallet[] {
+function applyBalanceDelta(wallets: Wallet[], accountId: string, delta: number): Wallet[] {
   return wallets.map((wallet) =>
-    wallet.id === accountId ? { ...wallet, balance: roundMoney(wallet.balance + delta) } : wallet,
+    wallet.id === accountId
+      ? {
+          ...wallet,
+          balance: roundMoney(
+            wallet.balance + delta,
+            currencyDecimals(wallet.currency),
+          ),
+        }
+      : wallet,
   );
 }
 
@@ -174,9 +192,10 @@ export function addTransaction(data: BudgetData, input: TransactionInput): Ledge
   if (!Number.isFinite(input.amount) || input.amount <= 0) {
     return { data, error: 'Enter an amount greater than zero.' };
   }
-  const amount = roundMoney(input.amount);
   const source = data.wallets.find((wallet) => wallet.id === input.accountId);
   if (!source) return { data, error: 'Choose a wallet first.' };
+  const amount = roundMoney(input.amount, currencyDecimals(source.currency));
+  if (!(amount > 0)) return { data, error: 'Enter an amount greater than zero.' };
 
   let destination: Wallet | undefined;
   if (input.type === 'transfer') {
@@ -247,7 +266,7 @@ export function addTransaction(data: BudgetData, input: TransactionInput): Ledge
   };
 }
 
-export function deleteTransaction(data: BudgetData, id: number): LedgerResult {
+export function deleteTransaction(data: BudgetData, id: string): LedgerResult {
   const transaction = data.transactions.find((item) => item.id === id);
   if (!transaction) return { data, error: 'That transaction no longer exists.' };
 
@@ -298,10 +317,11 @@ export function addReminder(
   if (!data.wallets.some((wallet) => wallet.id === input.accountId)) {
     return { data, error: 'Choose the wallet this bill is paid from.' };
   }
+  const linkedWallet = data.wallets.find((wallet) => wallet.id === input.accountId);
   const reminder: Reminder = {
     id: nextId(data),
     name: input.name.trim(),
-    amount: roundMoney(input.amount),
+    amount: roundMoney(input.amount, currencyDecimals(linkedWallet?.currency)),
     dueDate: input.dueDate,
     category: input.category,
     accountId: input.accountId,
@@ -315,7 +335,7 @@ export function addReminder(
   };
 }
 
-export function deleteReminder(data: BudgetData, id: number): LedgerResult {
+export function deleteReminder(data: BudgetData, id: string): LedgerResult {
   const existing = data.reminders.find((reminder) => reminder.id === id);
   if (!existing) return { data, error: 'That reminder no longer exists.' };
   return {
@@ -326,7 +346,7 @@ export function deleteReminder(data: BudgetData, id: number): LedgerResult {
 
 export function snoozeReminder(
   data: BudgetData,
-  id: number,
+  id: string,
   days = 3,
   now: Date = new Date(),
 ): LedgerResult {
@@ -345,7 +365,7 @@ export function snoozeReminder(
   };
 }
 
-export function wakeReminder(data: BudgetData, id: number): LedgerResult {
+export function wakeReminder(data: BudgetData, id: string): LedgerResult {
   const reminder = data.reminders.find((item) => item.id === id);
   if (!reminder) return { data, error: 'That reminder no longer exists.' };
   return {
@@ -376,7 +396,7 @@ function nextMonthlyDue(dayOfMonth: number, now: Date): string {
 
 export function markReminderPaid(
   data: BudgetData,
-  id: number,
+  id: string,
   now: Date = new Date(),
 ): LedgerResult {
   const reminder = data.reminders.find((item) => item.id === id);
@@ -384,6 +404,7 @@ export function markReminderPaid(
   if (reminder.isPaid) return { data, error: 'This bill is already paid.' };
 
   const baseId = nextId(data);
+  const renewedId = nextId(data);
   const paidOn = now.toISOString();
   const linked = data.wallets.find((wallet) => wallet.id === reminder.accountId);
   let wallets = data.wallets;
@@ -429,7 +450,7 @@ export function markReminderPaid(
     }
     const renewed: Reminder = {
       ...reminder,
-      id: baseId + 1,
+      id: renewedId,
       dueDate: nextDue,
       isPaid: false,
       paidDate: undefined,
@@ -464,7 +485,7 @@ export function sampleData(now: Date = new Date()): Pick<BudgetData, 'wallets' |
   const created = now.toISOString();
   const wallets: Wallet[] = [
     {
-      id: 1001,
+      id: 'wallet-bdo',
       name: 'BDO Everyday',
       balance: 42850.5,
       type: 'bank',
@@ -476,7 +497,7 @@ export function sampleData(now: Date = new Date()): Pick<BudgetData, 'wallets' |
       createdAt: created,
     },
     {
-      id: 1002,
+      id: 'wallet-gcash',
       name: 'GCash Wallet',
       balance: 6240,
       type: 'wallet',
@@ -488,7 +509,7 @@ export function sampleData(now: Date = new Date()): Pick<BudgetData, 'wallets' |
       createdAt: created,
     },
     {
-      id: 1003,
+      id: 'wallet-wise',
       name: 'USD Travel Fund',
       balance: 1250,
       type: 'bank',
@@ -500,7 +521,7 @@ export function sampleData(now: Date = new Date()): Pick<BudgetData, 'wallets' |
       createdAt: created,
     },
     {
-      id: 1004,
+      id: 'wallet-cash',
       name: 'Cash on Hand',
       balance: 3800,
       type: 'cash',
@@ -517,147 +538,147 @@ export function sampleData(now: Date = new Date()): Pick<BudgetData, 'wallets' |
 
   const transactions: Transaction[] = [
     {
-      id: 2001,
+      id: 'tx-2001',
       amount: 34000,
       type: 'income',
       category: 'Salary',
-      accountId: 1001,
+      accountId: 'wallet-bdo',
       merchant: 'Monthly salary · Acme Corp',
       date: thisMonth(1, 9),
     },
     {
-      id: 2002,
+      id: 'tx-2002',
       amount: 8500,
       type: 'income',
       category: 'Freelance',
-      accountId: 1002,
+      accountId: 'wallet-gcash',
       merchant: 'Design retainer',
       date: thisMonth(8, 15),
     },
     {
-      id: 2003,
+      id: 'tx-2003',
       amount: 3240.5,
       type: 'expense',
       category: 'Groceries',
-      accountId: 1001,
+      accountId: 'wallet-bdo',
       merchant: 'Landers weekly run',
       date: thisMonth(2, 17),
     },
     {
-      id: 2004,
+      id: 'tx-2004',
       amount: 1480,
       type: 'expense',
       category: 'Dining',
-      accountId: 1002,
+      accountId: 'wallet-gcash',
       merchant: "L'Avenue Bistro",
       date: thisMonth(now.getDate(), 13),
     },
     {
-      id: 2005,
+      id: 'tx-2005',
       amount: 420,
       type: 'expense',
       category: 'Transport',
-      accountId: 1002,
+      accountId: 'wallet-gcash',
       merchant: 'Grab rides',
       date: thisMonth(now.getDate(), 8),
     },
     {
-      id: 2006,
+      id: 'tx-2006',
       amount: 2899,
       type: 'expense',
       category: 'Shopping',
-      accountId: 1001,
+      accountId: 'wallet-bdo',
       merchant: 'Uniqlo',
       date: thisMonth(3, 18),
     },
     {
-      id: 2007,
+      id: 'tx-2007',
       amount: 2150,
       type: 'expense',
       category: 'Bills',
-      accountId: 1001,
+      accountId: 'wallet-bdo',
       merchant: 'Meralco electricity',
       date: thisMonth(4, 10),
     },
     {
-      id: 2008,
+      id: 'tx-2008',
       amount: 650,
       type: 'expense',
       category: 'Health',
-      accountId: 1004,
+      accountId: 'wallet-cash',
       merchant: 'Mercury Drug',
       date: thisMonth(5, 11),
     },
     {
-      id: 2009,
+      id: 'tx-2009',
       amount: 540,
       type: 'expense',
       category: 'Fun',
-      accountId: 1004,
+      accountId: 'wallet-cash',
       merchant: 'Cinema tickets',
       date: thisMonth(6, 19),
     },
     {
-      id: 2010,
+      id: 'tx-2010',
       amount: 2000,
       type: 'transfer',
       category: 'Transfer',
-      accountId: 1001,
-      toAccountId: 1002,
+      accountId: 'wallet-bdo',
+      toAccountId: 'wallet-gcash',
       merchant: 'Transfer to GCash Wallet',
       date: thisMonth(7, 12),
     },
     {
-      id: 2011,
+      id: 'tx-2011',
       amount: 34000,
       type: 'income',
       category: 'Salary',
-      accountId: 1001,
+      accountId: 'wallet-bdo',
       merchant: 'Monthly salary · Acme Corp',
       date: lastMonth(1, 9),
     },
     {
-      id: 2012,
+      id: 'tx-2012',
       amount: 12000,
       type: 'expense',
       category: 'Bills',
-      accountId: 1001,
+      accountId: 'wallet-bdo',
       merchant: 'Apartment rent',
       date: lastMonth(2, 9),
     },
     {
-      id: 2013,
+      id: 'tx-2013',
       amount: 5600,
       type: 'expense',
       category: 'Groceries',
-      accountId: 1001,
+      accountId: 'wallet-bdo',
       merchant: 'Robinsons groceries',
       date: lastMonth(6, 16),
     },
     {
-      id: 2014,
+      id: 'tx-2014',
       amount: 2300,
       type: 'expense',
       category: 'Dining',
-      accountId: 1002,
+      accountId: 'wallet-gcash',
       merchant: 'Weekend dinners',
       date: lastMonth(10, 20),
     },
     {
-      id: 2015,
+      id: 'tx-2015',
       amount: 3900,
       type: 'expense',
       category: 'Bills',
-      accountId: 1001,
+      accountId: 'wallet-bdo',
       merchant: 'Utilities & internet',
       date: lastMonth(12, 11),
     },
     {
-      id: 2016,
+      id: 'tx-2016',
       amount: 800,
       type: 'expense',
       category: 'Transport',
-      accountId: 1002,
+      accountId: 'wallet-gcash',
       merchant: 'Commute top-ups',
       date: lastMonth(14, 8),
     },
@@ -666,78 +687,78 @@ export function sampleData(now: Date = new Date()): Pick<BudgetData, 'wallets' |
   const inDays = (days: number): string => toDateKey(addDays(now, days));
   const reminders: Reminder[] = [
     {
-      id: 3001,
+      id: 'rem-3001',
       name: 'Apartment rent',
       amount: 12000,
       dueDate: nextMonthlyDue(15, now),
       category: 'rent',
-      accountId: 1001,
+      accountId: 'wallet-bdo',
       autoRenew: true,
       isPaid: false,
       icon: 'home',
     },
     {
-      id: 3002,
+      id: 'rem-3002',
       name: 'Netflix Premium',
       amount: 549,
       dueDate: nextMonthlyDue(14, now),
       category: 'subscription',
-      accountId: 1002,
+      accountId: 'wallet-gcash',
       autoRenew: true,
       isPaid: false,
       icon: 'movie',
     },
     {
-      id: 3003,
+      id: 'rem-3003',
       name: 'Meralco Electricity',
       amount: 2150,
       dueDate: inDays(2),
       category: 'utility',
-      accountId: 1001,
+      accountId: 'wallet-bdo',
       autoRenew: false,
       isPaid: false,
       icon: 'bolt',
     },
     {
-      id: 3004,
+      id: 'rem-3004',
       name: 'Globe Fiber',
       amount: 1699,
       dueDate: inDays(5),
       category: 'utility',
-      accountId: 1002,
+      accountId: 'wallet-gcash',
       autoRenew: true,
       isPaid: false,
       icon: 'wifi',
     },
     {
-      id: 3005,
+      id: 'rem-3005',
       name: 'Spotify Duo',
       amount: 185,
       dueDate: todayKey(now),
       category: 'subscription',
-      accountId: 1002,
+      accountId: 'wallet-gcash',
       autoRenew: true,
       isPaid: false,
       icon: 'music',
     },
     {
-      id: 3006,
+      id: 'rem-3006',
       name: 'Fitness gym',
       amount: 1500,
       dueDate: inDays(9),
       category: 'lifestyle',
-      accountId: 1001,
+      accountId: 'wallet-bdo',
       autoRenew: false,
       isPaid: false,
       icon: 'dumbbell',
     },
     {
-      id: 3007,
+      id: 'rem-3007',
       name: 'Water bill',
       amount: 480,
       dueDate: inDays(-3),
       category: 'utility',
-      accountId: 1001,
+      accountId: 'wallet-bdo',
       autoRenew: false,
       isPaid: true,
       paidDate: addDays(now, -3).toISOString(),

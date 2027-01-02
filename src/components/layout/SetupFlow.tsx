@@ -6,12 +6,12 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field, Input } from '@/components/ui/input';
-import { SegmentedControl } from '@/components/ui/segmented-control';
+import { CurrencyPicker } from '@/components/ui/currency-picker';
 import { Switch } from '@/components/ui/switch';
 import type { CurrencyCode, ThemePreference } from '@/domain/types';
-import { CURRENCY_META, SUPPORTED_CURRENCIES } from '@/lib/format';
 import { isValidPin } from '@/lib/pin';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/auth/AuthProvider';
 import { useBudget } from '@/store/BudgetProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -34,12 +34,15 @@ interface SetupFlowProps {
 
 /** First-run welcome: profile → look & optional PIN lock. */
 export function SetupFlow({ onComplete, onOpenDownload }: SetupFlowProps) {
-  const { setupProfile, setPin: savePin } = useBudget();
+  const { setupProfile, setPin: savePin, data } = useBudget();
+  const { suggestedName } = useAuth();
   const { theme, setTheme } = useTheme();
 
   const [step, setStep] = useState<1 | 2>(1);
-  const [name, setName] = useState('');
-  const [currency, setCurrency] = useState<CurrencyCode>('PHP');
+  const [name, setName] = useState(
+    () => data.settings.userName.trim() || suggestedName || '',
+  );
+  const [currency, setCurrency] = useState<CurrencyCode>(data.settings.primaryCurrency);
   const [pinEnabled, setPinEnabled] = useState(false);
   const [pin, setPin] = useState('');
   const [pinConfirm, setPinConfirm] = useState('');
@@ -74,15 +77,25 @@ export function SetupFlow({ onComplete, onOpenDownload }: SetupFlowProps) {
     setBusy(true);
     setError(null);
     try {
-      if (pinEnabled) await savePin(pin);
-      setupProfile({
+      if (pinEnabled) {
+        const pinOk = await savePin(pin);
+        if (!pinOk) {
+          setError('Could not save your PIN. Try again.');
+          return;
+        }
+      }
+      await setupProfile({
         userName: name.trim(),
         primaryCurrency: currency,
         theme,
         onboarded: true,
-        notificationsEnabled: false,
+        notificationsEnabled: data.settings.notificationsEnabled,
       });
       onComplete();
+    } catch (finishError) {
+      setError(
+        finishError instanceof Error ? finishError.message : 'Could not save your profile. Try again.',
+      );
     } finally {
       setBusy(false);
     }
@@ -135,7 +148,7 @@ export function SetupFlow({ onComplete, onOpenDownload }: SetupFlowProps) {
 
           <div>
             <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-primary-ink">
-              Local-first · No account needed
+              Synced · Private by default
             </p>
             <h1 className="mt-2 text-[34px] font-semibold leading-[1.04] tracking-[-0.04em] text-foreground sm:text-[46px]">
               Money, in <span className="brand-text">full bloom.</span>
@@ -209,14 +222,10 @@ export function SetupFlow({ onComplete, onOpenDownload }: SetupFlowProps) {
                 <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
                   Primary currency
                 </p>
-                <SegmentedControl
-                  aria-label="Primary currency"
+                <CurrencyPicker
+                  ariaLabel="Primary currency"
                   value={currency}
-                  options={SUPPORTED_CURRENCIES.map((code) => ({
-                    value: code,
-                    label: `${code} ${CURRENCY_META[code].symbol}`,
-                  }))}
-                  onChange={(value) => setCurrency(value as CurrencyCode)}
+                  onChange={setCurrency}
                 />
                 <p className="text-[11px] leading-snug text-muted-foreground">
                   Used for totals — each wallet can keep its own currency.
@@ -233,7 +242,7 @@ export function SetupFlow({ onComplete, onOpenDownload }: SetupFlowProps) {
                 Continue
               </Button>
               <p className="text-center text-[11px] leading-snug text-muted-foreground">
-                Stored on this device. No email, no bank login.
+                Synced securely to your Bloom account.
               </p>
             </div>
           ) : (

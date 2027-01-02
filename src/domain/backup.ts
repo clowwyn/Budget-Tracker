@@ -1,5 +1,6 @@
 import { isValidDateKey, todayKey } from '@/lib/date';
-import { roundMoney, SUPPORTED_CURRENCIES } from '@/lib/format';
+import { isCurrencyCode, roundMoney, SUPPORTED_CURRENCIES } from '@/lib/format';
+import { newId } from './ledger';
 import type {
   BudgetData,
   CurrencyCode,
@@ -129,22 +130,23 @@ function parseMaybeJson(value: unknown): unknown {
   }
 }
 
-function uniqueIds<T extends { id: number }>(items: T[]): T[] {
-  const seen = new Set<number>();
-  let next = items.reduce((max, item) => Math.max(max, item.id), 0) + 1;
+function asId(value: unknown): string | undefined {
+  if (typeof value === 'string' && value.trim()) return value.trim();
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return undefined;
+}
+
+function uniqueIds<T extends { id: string }>(items: T[]): T[] {
+  const seen = new Set<string>();
   return items.map((item) => {
-    if (!Number.isFinite(item.id) || seen.has(item.id)) {
-      const fixed = { ...item, id: next };
-      next += 1;
-      seen.add(fixed.id);
-      return fixed;
-    }
-    seen.add(item.id);
-    return item;
+    let id = item.id && item.id.trim() ? item.id : newId();
+    if (seen.has(id)) id = newId();
+    seen.add(id);
+    return id === item.id ? item : { ...item, id };
   });
 }
 
-function normalizeWallet(raw: unknown, index: number): Wallet | null {
+function normalizeWallet(raw: unknown, _index: number): Wallet | null {
   if (!isRecord(raw)) return null;
   const name = (asString(raw.name) ?? asString(raw.title) ?? '').trim();
   if (!name) return null;
@@ -152,17 +154,16 @@ function normalizeWallet(raw: unknown, index: number): Wallet | null {
   const typeRaw = asString(raw.type) as WalletType | undefined;
   const type = typeRaw && WALLET_TYPES.includes(typeRaw) ? typeRaw : 'bank';
   const currencyRaw = asString(raw.currency) as CurrencyCode | undefined;
-  const currency =
-    currencyRaw && SUPPORTED_CURRENCIES.includes(currencyRaw) ? currencyRaw : 'PHP';
+  const currency = currencyRaw && isCurrencyCode(currencyRaw) ? currencyRaw : 'PHP';
   const color = asString(raw.color) ?? '#8F485D';
   const gradient = Array.isArray(raw.gradient)
     ? raw.gradient.filter((stop): stop is string => typeof stop === 'string')
     : undefined;
-  const id = asNumber(raw.id) ?? Date.now() + index;
+  const id = asId(raw.id) ?? newId();
   return {
     id,
     name,
-    balance: roundMoney(balance),
+    balance: roundMoney(balance, 3),
     type,
     institution: asString(raw.institution),
     color,
@@ -170,15 +171,16 @@ function normalizeWallet(raw: unknown, index: number): Wallet | null {
     lastFour: asString(raw.lastFour),
     currency,
     createdAt: asString(raw.createdAt),
+    ...(asBoolean(raw.archived) ? { archived: true } : {}),
   };
 }
 
-function normalizeTransaction(raw: unknown, index: number): Transaction | null {
+function normalizeTransaction(raw: unknown, _index: number): Transaction | null {
   if (!isRecord(raw)) return null;
   const typeRaw = asString(raw.type) as TransactionType | undefined;
   if (!typeRaw || !TRANSACTION_TYPES.includes(typeRaw)) return null;
   const amount = asNumber(raw.amount);
-  const accountId = asNumber(raw.accountId);
+  const accountId = asId(raw.accountId);
   if (amount == null || amount <= 0 || accountId == null) return null;
   const category =
     asString(raw.category) ?? (typeRaw === 'transfer' ? 'Transfer' : typeRaw === 'income' ? 'Salary' : 'Other');
@@ -186,10 +188,10 @@ function normalizeTransaction(raw: unknown, index: number): Transaction | null {
     asString(raw.merchant) ?? (typeRaw === 'transfer' ? 'Transfer' : typeRaw === 'income' ? 'Income' : 'Expense');
   let date = asString(raw.date) ?? new Date().toISOString();
   if (Number.isNaN(new Date(date).getTime())) date = new Date().toISOString();
-  const toAccountRaw = asNumber(raw.toAccountId);
+  const toAccountRaw = asId(raw.toAccountId);
   return {
-    id: asNumber(raw.id) ?? Date.now() + index,
-    amount: roundMoney(amount),
+    id: asId(raw.id) ?? newId(),
+    amount: roundMoney(amount, 3),
     type: typeRaw,
     category,
     accountId,
@@ -199,7 +201,7 @@ function normalizeTransaction(raw: unknown, index: number): Transaction | null {
   };
 }
 
-function normalizeReminder(raw: unknown, index: number): Reminder | null {
+function normalizeReminder(raw: unknown, _index: number): Reminder | null {
   if (!isRecord(raw)) return null;
   const name = (asString(raw.name) ?? '').trim();
   if (!name) return null;
@@ -210,13 +212,13 @@ function normalizeReminder(raw: unknown, index: number): Reminder | null {
   const categoryRaw = asString(raw.category) as ReminderCategory | undefined;
   const category =
     categoryRaw && REMINDER_CATEGORIES.includes(categoryRaw) ? categoryRaw : 'other';
-  const accountId = asNumber(raw.accountId) ?? 0;
+  const accountId = asId(raw.accountId) ?? '';
   const snoozedUntil = asString(raw.snoozedUntil);
   const isPaid = asBoolean(raw.isPaid) ?? false;
   return {
-    id: asNumber(raw.id) ?? Date.now() + index,
+    id: asId(raw.id) ?? newId(),
     name,
-    amount: roundMoney(amount),
+    amount: roundMoney(amount, 3),
     dueDate,
     category,
     accountId,

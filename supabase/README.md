@@ -12,6 +12,24 @@ by timestamp:
 4. `20270102000400_bank_connections.sql` — bank/e-wallet aggregator connections,
    encrypted token storage, linked accounts, sync runs and webhook events.
 5. `20270102000500_rls_and_grants.sql` — Row Level Security and explicit grants.
+6. `20270103000100_archive_reminder_rpc_currency_precision.sql` — wallet
+   `archived_at`, `numeric(18,3)` money precision for KWD/BHD, and the
+   `mark_reminder_paid` RPC.
+
+Auth in the app: Google OAuth is primary, email + password with confirmation is
+the fallback. Configure them in Supabase Dashboard → Authentication → Sign In /
+Providers, and add the app URLs under Authentication → URL Configuration:
+
+- Site URL: `https://budget-tracker-nu-topaz.vercel.app`
+- Redirect URLs: `https://budget-tracker-nu-topaz.vercel.app/**`,
+  `http://localhost:5173/**`
+- Google Cloud OAuth redirect URI:
+  `https://kusntdpmtnccjhcjcmhb.supabase.co/auth/v1/callback`
+
+Browser env vars (Vercel + local `.env.local`):
+
+- `VITE_SUPABASE_URL=https://kusntdpmtnccjhcjcmhb.supabase.co`
+- `VITE_SUPABASE_ANON_KEY` — publishable/anon key only.
 
 ## Tables
 

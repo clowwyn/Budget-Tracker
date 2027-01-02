@@ -9,7 +9,15 @@ import {
   relativeDay,
   toDateKey,
 } from './date';
-import { formatAmountInput, formatMoney, formatPercent, parseAmount, roundMoney } from './format';
+import {
+  formatAmountInput,
+  formatMoney,
+  formatPercent,
+  parseAmount,
+  roundMoney,
+  SUPPORTED_CURRENCIES,
+  searchCurrencies,
+} from './format';
 import { createPinRecord, hashPin, isValidPin, verifyPin } from './pin';
 import { AUTO_LOCK_MS, isSessionFresh } from './session';
 import {
@@ -25,7 +33,8 @@ describe('money formatting', () => {
     expect(roundMoney(-0)).toBe(0);
     expect(formatMoney(52890.5, 'PHP')).toBe('₱52,890.50');
     expect(formatMoney(1250, 'USD')).toBe('$1,250.00');
-    expect(formatMoney(-1150, 'JPY')).toBe('-¥1,150.00');
+    expect(formatMoney(-1150, 'JPY')).toBe('-¥1,150');
+    expect(formatMoney(12.345, 'KWD')).toBe('KD 12.345');
     expect(formatMoney(1234.5, 'PHP', { showPlus: true })).toBe('+₱1,234.50');
     expect(formatPercent(12.345)).toBe('+12.3%');
     expect(formatPercent(-5)).toBe('-5.0%');
@@ -40,6 +49,18 @@ describe('money formatting', () => {
     expect(formatAmountInput('00012')).toBe('12');
     expect(formatAmountInput('-1234.5', true)).toBe('-1,234.5');
     expect(formatAmountInput('-1234.5')).toBe('1,234.5');
+    expect(formatAmountInput('12.3456', false, 3)).toBe('12.345');
+    expect(formatAmountInput('12.34', false, 0)).toBe('1,234');
+  });
+
+  it('supports the 47 popular currencies with region search', () => {
+    expect(SUPPORTED_CURRENCIES).toHaveLength(47);
+    expect(SUPPORTED_CURRENCIES).toContain('PHP');
+    expect(SUPPORTED_CURRENCIES).toContain('KWD');
+    expect(SUPPORTED_CURRENCIES).toContain('NGN');
+    expect(searchCurrencies('dinar').map((item) => item.code)).toEqual(['KWD', 'BHD']);
+    expect(searchCurrencies('philippine')[0]?.code).toBe('PHP');
+    expect(searchCurrencies('africa').map((item) => item.code)).toContain('ZAR');
   });
 
   it('parses user amounts and rejects junk', () => {
