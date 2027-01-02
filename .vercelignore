@@ -1,13 +1,14 @@
 # Local-only / non-web workspaces — not part of the Vercel static build.
-node_modules
-dist
-.git
-android
-mobile
-releases
-budget_tracker_agent_system
-stitch_pink_budget_tracker
-monthly_reminders
-settings
-Login
+# Leading slashes keep these anchored to the repo root (so src/features/settings is kept).
+/node_modules
+/dist
+/.git
+/android
+/mobile
+/releases
+/budget_tracker_agent_system
+/stitch_pink_budget_tracker
+/monthly_reminders
+/settings
+/Login
 *.log
